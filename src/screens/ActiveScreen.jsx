@@ -1,0 +1,215 @@
+import { BackIcon, ArrowRightIcon, ResetIcon } from '../icons';
+
+const statCell = (border) => ({
+  flex: 1, padding: '9px 0 10px 12px', borderRight: border ? '2px solid var(--rule)' : 'none',
+});
+const statLabel = { fontSize: 9, fontWeight: 600, letterSpacing: '.16em', color: 'var(--mut)' };
+const statValue = { fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 22, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 };
+
+const stepBtn = { width: 58, height: 62, flex: 'none', border: '2px solid var(--ruleS)', background: 'transparent', color: 'var(--ink)', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 26, display: 'flex', alignItems: 'center', justifyContent: 'center' };
+
+function RirRow({ row, toggleRir, setRir }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: row.isLogged ? 8 : 10 }}>
+      <button
+        onClick={toggleRir}
+        style={{ height: 46, minWidth: 60, padding: '0 12px', border: '2px solid var(--rule)', background: 'transparent', color: 'var(--mut)', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, letterSpacing: '.1em' }}
+      >
+        {row.rirLabel}
+      </button>
+      {row.rirOpen && (
+        <div style={{ display: 'flex', gap: 4, flex: 1 }}>
+          {[0, 1, 2, 3, 4].map((v) => (
+            <button
+              key={v}
+              onClick={() => setRir(v)}
+              style={{
+                flex: 1, height: 46, cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800,
+                fontSize: 15, fontVariantNumeric: 'tabular-nums',
+                border: '2px solid ' + (v === row.rir ? 'var(--ac)' : 'var(--rule)'),
+                background: v === row.rir ? 'var(--ac)' : 'transparent',
+                color: v === row.rir ? '#fff' : 'var(--mut)',
+              }}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SetRow({ row, inc, dec, log, toggleRir, setRir }) {
+  if (row.isActive) {
+    return (
+      <div style={{ borderBottom: '2px solid var(--ruleS)', background: 'var(--surf)', padding: '12px 16px 14px' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
+          <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, letterSpacing: '.14em', color: 'var(--acL)' }}>SET {row.no} · NOW</span>
+          <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.04em', color: 'var(--mut)', fontVariantNumeric: 'tabular-nums' }}>TARGET {row.targetText}</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'stretch', gap: 8 }}>
+          <button onClick={dec} style={stepBtn}>−</button>
+          <div style={{ flex: 1, height: 62, border: '2px solid var(--rule)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+            <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 40, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{row.actual}</span>
+            <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>REPS</span>
+          </div>
+          <button onClick={inc} style={stepBtn}>+</button>
+          <button onClick={log} style={{ width: 92, height: 62, flex: 'none', border: 0, background: 'var(--ac)', color: '#fff', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15, letterSpacing: '.04em', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>LOG</button>
+        </div>
+        <RirRow row={row} toggleRir={toggleRir} setRir={setRir} />
+      </div>
+    );
+  }
+  if (row.isLogged) {
+    return (
+      <div style={{ borderBottom: '2px solid var(--rule)', padding: '11px 16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>SET {row.no} · LOGGED</div>
+            <div style={{ fontSize: 12, color: 'var(--mut)', fontVariantNumeric: 'tabular-nums', letterSpacing: '.03em', marginTop: 2, whiteSpace: 'nowrap' }}>TARGET {row.targetText}</div>
+          </div>
+          {row.short && (
+            <span style={{ flex: 'none', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, color: 'var(--acL)', border: '2px solid var(--acD)', padding: '2px 5px', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+              {row.delta}
+            </span>
+          )}
+          <button onClick={dec} style={{ width: 44, height: 44, flex: 'none', border: '2px solid var(--rule)', background: 'transparent', color: 'var(--mut)', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 20 }}>−</button>
+          <div style={{ width: 54, textAlign: 'center', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 30, fontVariantNumeric: 'tabular-nums', lineHeight: 1, flex: 'none' }}>
+            <span style={{ color: row.short ? '#ff563c' : '#f3f2f2' }}>{row.actual}</span>
+          </div>
+          <button onClick={inc} style={{ width: 44, height: 44, flex: 'none', border: '2px solid var(--rule)', background: 'transparent', color: 'var(--mut)', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 20 }}>+</button>
+        </div>
+        <RirRow row={row} toggleRir={toggleRir} setRir={setRir} />
+      </div>
+    );
+  }
+  return (
+    <div style={{ borderBottom: '2px solid var(--rule)', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, opacity: .55 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>SET {row.no}</div>
+        <div style={{ fontSize: 12, color: 'var(--mut)', fontVariantNumeric: 'tabular-nums', letterSpacing: '.03em', marginTop: 2 }}>TARGET {row.targetText}</div>
+      </div>
+      <div style={{ width: 54, textAlign: 'center', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 26, color: 'var(--mut2)', flex: 'none' }}>—</div>
+    </div>
+  );
+}
+
+export default function ActiveScreen({
+  ex, setRows, exComplete, nextExName, nextSetNo, timer, goToday, startRest, toggleRest, resetRest, nextExercise,
+  inc, dec, log, toggleRir, setRir,
+}) {
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 14px 0' }}>
+        <button onClick={goToday} style={{ width: 44, height: 44, border: 0, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', padding: 0 }}>
+          <BackIcon />
+        </button>
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>WEEK 3 · DAY 1 · EXERCISE {ex.pos}</div>
+        <div style={{ width: 44 }} />
+      </div>
+
+      <div style={{ padding: '2px 20px 14px' }}>
+        <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 34, lineHeight: .98, letterSpacing: '-.025em' }}>{ex.name}</div>
+        <div style={{ fontSize: 13, color: 'var(--acL)', marginTop: 8, textWrap: 'pretty' }}>{ex.note}</div>
+      </div>
+
+      <div style={{ display: 'flex', borderTop: '2px solid var(--ruleS)', borderBottom: '2px solid var(--ruleS)' }}>
+        <div style={{ flex: 1, padding: '9px 0 10px 20px', borderRight: '2px solid var(--rule)' }}>
+          <div style={statLabel}>SETS</div>
+          <div style={statValue}>{ex.setCount}</div>
+        </div>
+        <div style={statCell(true)}>
+          <div style={statLabel}>REPS</div>
+          <div style={statValue}>{ex.repRange}</div>
+        </div>
+        <div style={{ ...statCell(true), flex: 1.4 }}>
+          <div style={statLabel}>LOAD KG</div>
+          <div style={statValue}>{ex.loadRange}</div>
+        </div>
+        <div style={statCell(false)}>
+          <div style={statLabel}>RIR</div>
+          <div style={statValue}>{ex.rirRange}</div>
+        </div>
+      </div>
+
+      <div style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
+        {setRows.map((row) => (
+          <SetRow
+            key={row.no}
+            row={row}
+            inc={() => inc(row.no)}
+            dec={() => dec(row.no)}
+            log={() => log(row.no)}
+            toggleRir={() => toggleRir(row.no)}
+            setRir={(v) => setRir(row.no, v)}
+          />
+        ))}
+      </div>
+
+      <div style={{ borderTop: '2px solid var(--ruleS)', background: 'var(--bg)' }}>
+        {timer.isSuggest && (
+          <button
+            onClick={startRest}
+            style={{ width: '100%', height: 92, border: 0, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px', animation: 'restPulse 1.6s ease-in-out infinite' }}
+          >
+            <span style={{ textAlign: 'left' }}>
+              <span style={{ display: 'block', fontSize: 11, fontWeight: 600, letterSpacing: '.16em', opacity: .85 }}>SET LOGGED — TAP TO START REST</span>
+              <span style={{ display: 'block', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 26, letterSpacing: '-.01em', marginTop: 2 }}>START REST</span>
+            </span>
+            <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 40, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{timer.label}</span>
+          </button>
+        )}
+        {timer.isIdle && (
+          <button
+            onClick={startRest}
+            style={{ width: '100%', height: 92, border: 0, background: 'var(--bg)', color: 'var(--ink)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px' }}
+          >
+            <span style={{ textAlign: 'left' }}>
+              <span style={{ display: 'block', fontSize: 11, fontWeight: 600, letterSpacing: '.16em', color: 'var(--mut)' }}>PT-ASSIGNED REST</span>
+              <span style={{ display: 'block', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 26, letterSpacing: '-.01em', marginTop: 2 }}>START REST</span>
+            </span>
+            <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 40, fontVariantNumeric: 'tabular-nums', lineHeight: 1, color: 'var(--mut)' }}>{timer.label}</span>
+          </button>
+        )}
+        {timer.isCounting && (
+          <div>
+            <div style={{ height: 4, background: 'var(--surf2)' }}>
+              <div style={{ width: timer.pct + '%', height: '100%', background: 'var(--ac)' }} />
+            </div>
+            <div style={{ display: 'flex', alignItems: 'stretch', height: 88 }}>
+              <button onClick={toggleRest} style={{ flex: 1, border: 0, background: 'transparent', color: 'var(--ink)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 14, padding: '0 0 0 20px', textAlign: 'left' }}>
+                <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 52, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{timer.label}</span>
+                <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--acL)' }}>{timer.hint}</span>
+              </button>
+              <button onClick={resetRest} style={{ width: 72, flex: 'none', border: 0, borderLeft: '2px solid var(--rule)', background: 'transparent', color: 'var(--mut)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <ResetIcon />
+              </button>
+            </div>
+          </div>
+        )}
+        {timer.isDone && (
+          <button
+            onClick={resetRest}
+            style={{ width: '100%', height: 92, border: 0, borderTop: '2px solid var(--ac)', background: 'var(--surf)', color: 'var(--ink)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px' }}
+          >
+            <span style={{ textAlign: 'left' }}>
+              <span style={{ display: 'block', fontSize: 11, fontWeight: 600, letterSpacing: '.16em', color: 'var(--acL)' }}>REST COMPLETE</span>
+              <span style={{ display: 'block', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 26, marginTop: 2 }}>GO — SET {nextSetNo}</span>
+            </span>
+            <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 40, fontVariantNumeric: 'tabular-nums', color: 'var(--acL)' }}>0:00</span>
+          </button>
+        )}
+        {exComplete && (
+          <button
+            onClick={nextExercise}
+            style={{ width: '100%', height: 66, border: 0, borderTop: '2px solid var(--ruleS)', background: 'var(--ac)', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 17 }}
+          >
+            <span style={{ textAlign: 'left' }}>NEXT · {nextExName}</span>
+            <ArrowRightIcon />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,59 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap');
+
+:root {
+  --bg: #0b0a0a;
+  --surf: #1c1a19;
+  --surf2: #262322;
+  --ink: #f3f2f2;
+  --mut: rgba(243, 242, 242, .55);
+  --mut2: rgba(243, 242, 242, .3);
+  --rule: rgba(243, 242, 242, .2);
+  --ruleS: rgba(243, 242, 242, .45);
+  --ac: #ec3013;
+  --acL: #ff563c;
+  --acD: #ae1800;
+  --font-heading: 'Archivo', system-ui, sans-serif;
+  --font-body: 'Archivo', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+}
+
+@keyframes restPulse {
+  0%, 100% { background: #ec3013; }
+  50% { background: #ff563c; }
+}
+
+.app-shell {
+  min-height: 100%;
+  display: flex;
+  justify-content: center;
+  background: #050505;
+}
+
+.phone {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+}
