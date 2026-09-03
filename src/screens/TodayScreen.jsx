@@ -1,9 +1,9 @@
-import { CheckIcon, ChevronRightIcon, ArrowRightIcon } from '../icons';
+import { CheckIcon, ChevronRightIcon } from '../icons';
 import TabBar from './TabBar';
 
 export default function TodayScreen({
   todayRows, doneCount, totalCount, weekNumberLabel, dayLabel, daySubLabel,
-  weeksStrip, daysStrip, currentName, continueSession, goProgram, goHistory,
+  weeksStrip, daysStrip, programComplete, goProgram, goHistory,
 }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
@@ -58,27 +58,6 @@ export default function TodayScreen({
       <div style={{ height: 2, background: 'var(--ruleS)' }} />
       <div style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
         {todayRows.map((row) => {
-          if (row.isCurrent) {
-            return (
-              <div
-                key={row.idx}
-                onClick={row.open}
-                style={{ display: 'flex', gap: 0, cursor: 'pointer', borderBottom: '2px solid var(--ruleS)', background: 'var(--surf)' }}
-              >
-                <div style={{ width: 6, background: 'var(--ac)', flex: 'none' }} />
-                <div style={{ flex: 1, minWidth: 0, padding: '14px 18px 16px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                    <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 11, letterSpacing: '.14em', color: 'var(--acL)' }}>
-                      IN PROGRESS · {row.progress}
-                    </span>
-                    <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.1em', color: 'var(--mut)' }}>REST {row.rest}</span>
-                  </div>
-                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 26, lineHeight: 1.05, letterSpacing: '-.02em', marginTop: 6 }}>{row.name}</div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)', fontVariantNumeric: 'tabular-nums', marginTop: 6, letterSpacing: '.02em' }}>{row.target}</div>
-                </div>
-              </div>
-            );
-          }
           if (row.isDone) {
             return (
               <div key={row.idx} onClick={row.open} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '13px 20px', cursor: row.open ? 'pointer' : 'default', borderBottom: '2px solid var(--rule)' }}>
@@ -110,15 +89,11 @@ export default function TodayScreen({
         })}
       </div>
 
-      <div style={{ borderTop: '2px solid var(--ruleS)' }}>
-        <button
-          onClick={continueSession}
-          style={{ width: '100%', height: 74, border: 0, background: 'var(--ac)', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 19, letterSpacing: '-.01em' }}
-        >
-          <span style={{ textAlign: 'left' }}>CONTINUE · {currentName}</span>
-          <ArrowRightIcon />
-        </button>
-      </div>
+      {programComplete && (
+        <div style={{ borderTop: '2px solid var(--ruleS)', height: 74, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surf)' }}>
+          <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 17, letterSpacing: '.1em', color: 'var(--mut)' }}>PROGRAM COMPLETE</span>
+        </div>
+      )}
       <TabBar screen="today" goToday={() => {}} goProgram={goProgram} goHistory={goHistory} />
     </div>
   );

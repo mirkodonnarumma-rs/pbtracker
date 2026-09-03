@@ -1,4 +1,4 @@
-import { BackIcon, ArrowRightIcon, ResetIcon } from '../icons';
+import { BackIcon, ResetIcon } from '../icons';
 
 const statCell = (border) => ({
   flex: 1, padding: '9px 0 10px 12px', borderRight: border ? '2px solid var(--rule)' : 'none',
@@ -96,7 +96,7 @@ function SetRow({ row, inc, dec, log, toggleRir, setRir }) {
 }
 
 export default function ActiveScreen({
-  ex, setRows, exComplete, nextExName, nextSetNo, timer, goToday, startRest, toggleRest, resetRest, nextExercise,
+  ex, setRows, nextSetNo, timer, goToday, startRest, toggleRest, resetRest,
   inc, dec, log, toggleRir, setRir,
 }) {
   return (
@@ -111,6 +111,9 @@ export default function ActiveScreen({
 
       <div style={{ padding: '2px 20px 14px' }}>
         <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 34, lineHeight: .98, letterSpacing: '-.025em' }}>{ex.name}</div>
+        {ex.isInProgress && (
+          <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--acL)', marginTop: 6 }}>IN PROGRESS</div>
+        )}
         <div style={{ fontSize: 13, color: 'var(--acL)', marginTop: 8, textWrap: 'pretty' }}>{ex.note}</div>
       </div>
 
@@ -198,15 +201,6 @@ export default function ActiveScreen({
               <span style={{ display: 'block', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 26, marginTop: 2 }}>GO — SET {nextSetNo}</span>
             </span>
             <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 40, fontVariantNumeric: 'tabular-nums', color: 'var(--acL)' }}>0:00</span>
-          </button>
-        )}
-        {exComplete && (
-          <button
-            onClick={nextExercise}
-            style={{ width: '100%', height: 66, border: 0, borderTop: '2px solid var(--ruleS)', background: 'var(--ac)', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 17 }}
-          >
-            <span style={{ textAlign: 'left' }}>NEXT · {nextExName}</span>
-            <ArrowRightIcon />
           </button>
         )}
       </div>

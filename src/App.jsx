@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary } from './exercises';
 import { parseProgramXlsx } from './importProgram';
 import TodayScreen from './screens/TodayScreen';
@@ -84,6 +84,19 @@ export default function App() {
     return () => clearInterval(t);
   }, []);
 
+  const prevLiveLocRef = useRef(liveLoc);
+  useEffect(() => {
+    const prev = prevLiveLocRef.current;
+    if (prev.weekIdx !== liveLoc.weekIdx || prev.dayIdx !== liveLoc.dayIdx) {
+      const wasFollowingLive = selectedWeekIdx === prev.weekIdx && selectedDayIdx === prev.dayIdx;
+      if (wasFollowingLive && liveLoc.weekIdx === prev.weekIdx) {
+        setSelectedDayIdx(liveLoc.dayIdx);
+      }
+    }
+    prevLiveLocRef.current = liveLoc;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- liveLoc is a fresh object every render; track its primitives instead
+  }, [liveLoc.weekIdx, liveLoc.dayIdx, selectedWeekIdx, selectedDayIdx]);
+
   const safeWeekIdx = Math.min(selectedWeekIdx, program.weeks.length - 1);
   const selWeek = program.weeks[safeWeekIdx];
   const safeDayIdx = Math.min(selectedDayIdx, selWeek.days.length - 1);
@@ -93,7 +106,6 @@ export default function App() {
   const isLiveDay = selWeek.key === liveWeek.key && selDay.key === liveDay.key;
 
   const logsOf = (dayKey, i) => (logs[dayKey] || {})[i] || {};
-  const isDoneEx = (i) => Object.keys(logsOf(liveDayKey, i)).length >= liveExercises[i].sets.length;
   const restOf = (i) => liveExercises[i].rest;
   const draftFor = (i, no) => {
     const k = i + '-' + no;
@@ -179,7 +191,6 @@ export default function App() {
   function buildDayRows(exercises, dayKey, interactive) {
     const dayLogsMap = {};
     exercises.forEach((_, i) => { dayLogsMap[i] = logsOf(dayKey, i); });
-    const cur = firstOpenIdxIn(exercises, dayLogsMap);
     return exercises.map((e, i) => {
       const lg = dayLogsMap[i];
       const n = Object.keys(lg).length;
@@ -193,9 +204,6 @@ export default function App() {
         target: targetSummary(e),
         actual: e.sets.length + ' sets · ' + Object.keys(lg).sort().map((k) => lg[k].reps).join('/') + ' reps',
         isDone: done,
-        isCurrent: interactive && !done && i === cur,
-        isUpcoming: !done && !(interactive && i === cur),
-        progress: 'SET ' + Math.min(n + 1, e.sets.length) + ' OF ' + e.sets.length,
         rest: mmss(e.rest),
         short: done && act < tgt,
         delta: (act - tgt) + ' reps',
@@ -204,10 +212,15 @@ export default function App() {
     });
   }
 
+  function isDayFullyDone(week, day) {
+    const dk = dayKeyOf(week, day);
+    return day.exercises.every((e, i) => Object.keys(logsOf(dk, i)).length >= e.sets.length);
+  }
+
   const todayRows = buildDayRows(selExercises, selDayKey, isLiveDay);
   const doneCount = todayRows.filter((r) => r.isDone).length;
   const liveCurIdx = firstOpenIdxIn(liveExercises, liveDayLogs);
-  const currentName = liveExercises[liveCurIdx].name;
+  const programComplete = program.weeks.every((w) => w.days.every((d) => isDayFullyDone(w, d)));
 
   const weeksStrip = program.weeks.map((w, i) => ({
     key: w.key,
@@ -259,9 +272,8 @@ export default function App() {
     repRange: range(repsSet),
     loadRange: loadsSet[0] == null ? 'BW' : range(loadsSet),
     rirRange: range(rirsSet),
+    isInProgress: activeIdx === liveCurIdx,
   };
-  const exComplete = isDoneEx(activeIdx);
-  const nextIdx = Math.min(activeIdx + 1, liveExercises.length - 1);
   const nextSetNo = Math.min(Object.keys(logsOf(liveDayKey, activeIdx)).length + 1, activeEx.sets.length);
 
   const timerView = {
@@ -351,8 +363,7 @@ export default function App() {
             daySubLabel={selDay.label}
             weeksStrip={weeksStrip}
             daysStrip={daysStrip}
-            currentName={currentName}
-            continueSession={() => openEx(liveCurIdx)}
+            programComplete={programComplete}
             goProgram={goProgram}
             goHistory={goHistory}
           />
@@ -361,15 +372,12 @@ export default function App() {
           <ActiveScreen
             ex={ex}
             setRows={setRows}
-            exComplete={exComplete}
-            nextExName={liveExercises[nextIdx].name}
             nextSetNo={nextSetNo}
             timer={timerView}
             goToday={goToday}
             startRest={() => setTimer((t) => ({ ...t, status: 'running' }))}
             toggleRest={() => setTimer((t) => ({ ...t, status: t.status === 'running' ? 'paused' : 'running' }))}
             resetRest={() => setTimer({ status: 'idle', remaining: restOf(activeIdx), total: restOf(activeIdx) })}
-            nextExercise={() => openEx(nextIdx)}
             inc={(no) => adjust(activeIdx, no, 1)}
             dec={(no) => adjust(activeIdx, no, -1)}
             log={(no) => logSet(activeIdx, no)}
