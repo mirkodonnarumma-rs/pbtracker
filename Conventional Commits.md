@@ -25,7 +25,7 @@ Conventional Commits is a lightweight convention for commit messages. It gives a
 
 Additional types don't affect SemVer (unless they carry a BREAKING CHANGE). A scope adds context, in parentheses after the type: `feat(parser): add ability to parse arrays`.
 
-NEVER add "Co-authored by Claude Sonnet" or any things regardin Claude inside the commits.
+**Project rule:** commit messages in this repo MUST NOT include AI-attribution footers — no `Co-Authored-By: Claude ...`, no `Claude-Session: ...` link, no other mention of the assistant that produced the change. Applies regardless of tooling defaults; strip these before committing.
 
 ## Examples
 
