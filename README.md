@@ -33,13 +33,23 @@ location.reload();
 
 **Firefox (dev)**: DevTools (`F12`) → tab *Archiviazione* (*Storage*) → *Archiviazione locale* → seleziona l'origine → elimina le chiavi (tasto destro → *Delete*), o l'icona del cestino per tutte. Dati sotto `~/.mozilla/firefox/<profilo>/storage/default/http+++localhost+5173/ls/`.
 
-**Android (app installata via Capacitor)**: i dati vivono nello storage privato dell'app (`/data/data/com.gymbro.powerbuilding/app_webview/...`), non accessibile senza root. Per pulire con un device/emulatore in debug e `adb` disponibile:
+**Android (app installata via Capacitor)**: i dati vivono nello storage privato dell'app, tipicamente sotto:
 
-```bash
-adb shell pm clear com.gymbro.powerbuilding
+```
+/data/data/com.gymbro.powerbuilding/app_webview/Default/Local Storage/leveldb/
 ```
 
-Nota: questo cancella *tutti* i dati dell'app (equivalente a disinstalla/reinstalla), non solo `localStorage` — non c'è un modo più selettivo senza root. In alternativa, disinstalla e reinstalla l'APK.
+(percorso indicativo, cambia leggermente per versione di Android/WebView — è la System WebView del telefono, che salva `localStorage` in formato leveldb come Chrome desktop.) Non accessibile da file manager normale né senza root.
+
+- **Modo pratico, dal telefono, senza root/adb** — per ripulire (ma cancella *tutti* i dati dell'app, non solo `localStorage`, equivalente a disinstalla/reinstalla):
+  Impostazioni → App → GymBro (Powerbuilding Tracker) → Archiviazione → *Cancella dati* (o *Svuota cache e dati*).
+
+- **Stessa cosa da `adb`**, con device/emulatore collegato:
+  ```bash
+  adb shell pm clear com.gymbro.powerbuilding
+  ```
+
+- **Per ispezionare/cancellare solo le singole chiavi `localStorage`** (non tutto l'app storage), serve accedere alla WebView via Chrome remote debugging: attiva *Opzioni sviluppatore → Debug USB* sul telefono, collega via USB, apri `chrome://inspect` su Chrome desktop, trova la WebView dell'app nella lista (visibile solo se il build è debuggable — build di debug/dev, non le release firmate) e apri i suoi DevTools: stessa interfaccia *Application → Local Storage* già vista sopra per il browser, ma sui dati reali del telefono.
 
 ## Generare il pacchetto Android (APK)
 
