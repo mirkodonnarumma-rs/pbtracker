@@ -96,21 +96,24 @@ export default function ActiveScreen({
 }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 14px 0' }}>
-        <button onClick={goToday} style={{ width: 44, height: 44, border: 0, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', padding: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', padding: '20px 14px 0' }}>
+        <button onClick={goToday} style={{ width: 44, height: 44, flex: 'none', border: 0, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', padding: 0 }}>
           <BackIcon />
         </button>
-        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>{ex.weekDayLabel} · EXERCISE {ex.pos}</div>
-        <div style={{ width: 44 }} />
+        <div style={{ flex: 1, textAlign: 'center' }}>
+          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 34, lineHeight: .98, letterSpacing: '-.025em' }}>{ex.name}</div>
+          {ex.isInProgress && (
+            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--acL)', marginTop: 6 }}>IN PROGRESS</div>
+          )}
+        </div>
+        <div style={{ width: 44, flex: 'none' }} />
       </div>
 
-      <div style={{ padding: '2px 20px 14px' }}>
-        <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 34, lineHeight: .98, letterSpacing: '-.025em' }}>{ex.name}</div>
-        {ex.isInProgress && (
-          <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--acL)', marginTop: 6 }}>IN PROGRESS</div>
-        )}
-        <div style={{ fontSize: 13, color: 'var(--acL)', marginTop: 8, textWrap: 'pretty' }}>{ex.note}</div>
+      <div style={{ padding: '2px 20px 14px', textAlign: 'center' }}>
+        <div style={{ fontSize: 13, color: 'var(--acL)', textWrap: 'pretty' }}>{ex.note}</div>
       </div>
+
+      <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)', padding: '0 20px 6px' }}>OBBIETTIVO</div>
 
       <div style={{ display: 'flex', borderTop: '2px solid var(--ruleS)', borderBottom: '2px solid var(--ruleS)' }}>
         <div style={{ flex: 1, padding: '9px 0 10px 20px', borderRight: '2px solid var(--rule)' }}>
@@ -163,8 +166,7 @@ export default function ActiveScreen({
             style={{ width: '100%', height: 92, border: 0, background: 'var(--bg)', color: 'var(--ink)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px' }}
           >
             <span style={{ textAlign: 'left' }}>
-              <span style={{ display: 'block', fontSize: 11, fontWeight: 600, letterSpacing: '.16em', color: 'var(--mut)' }}>PT-ASSIGNED REST</span>
-              <span style={{ display: 'block', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 26, letterSpacing: '-.01em', marginTop: 2 }}>START REST</span>
+              <span style={{ display: 'block', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 26, letterSpacing: '-.01em' }}>START REST</span>
             </span>
             <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 40, fontVariantNumeric: 'tabular-nums', lineHeight: 1, color: 'var(--mut)' }}>{timer.label}</span>
           </button>
