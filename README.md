@@ -1,16 +1,79 @@
-# React + Vite
+# GymBro — Powerbuilding Tracker
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + Vite web app, impacchettata con [Capacitor](https://capacitorjs.com) per Android e iOS. Nessun backend, stato tutto in-memory/localStorage nel client.
 
-Currently, two official plugins are available:
+## Sviluppo
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev       # server di sviluppo Vite
+npm run build     # build di produzione in dist/
+npm run preview   # anteprima della build di produzione
+npm run lint       # oxlint
+```
 
-## React Compiler
+## Generare il pacchetto Android (APK)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Prerequisiti: [Android Studio](https://developer.android.com/studio) installato (fornisce SDK + Gradle) e la piattaforma `android/` già presente in questo repo.
 
-## Expanding the Oxlint configuration
+1. Build della web app:
+   ```bash
+   npm run build
+   ```
+2. Sincronizza i file compilati (`dist/`) nel progetto nativo:
+   ```bash
+   npx cap sync android
+   ```
+3. Genera l'APK:
+   - **Da CLI**, con Gradle wrapper:
+     ```bash
+     cd android
+     ./gradlew assembleDebug     # APK di debug, non firmato
+     # oppure
+     ./gradlew assembleRelease   # APK di release (richiede firma, vedi sotto)
+     ```
+     L'APK viene generato in `android/app/build/outputs/apk/debug/` o `.../release/`.
+   - **Da Android Studio**: apri la cartella `android/`, poi *Build → Build Bundle(s) / APK(s) → Build APK(s)*.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+### Firma per la release
+
+Un `assembleRelease` senza keystore configurato produce un APK non firmato (non installabile su un device senza firma manuale). Per firmare:
+
+1. Genera un keystore (una tantum):
+   ```bash
+   keytool -genkey -v -keystore gymbro-release.keystore -alias gymbro -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. Configura `android/app/build.gradle` con un blocco `signingConfigs` che referenzi il keystore, oppure imposta le proprietà in `android/keystore.properties` (file da **non** committare — contiene le password).
+3. Per pubblicare su Play Store serve un **App Bundle** (`.aab`), non un APK:
+   ```bash
+   cd android
+   ./gradlew bundleRelease
+   ```
+   Output in `android/app/build/outputs/bundle/release/`.
+
+## Generare il pacchetto iOS
+
+La piattaforma iOS **non è ancora presente** in questo repo (solo `android/` esiste). Serve un Mac con Xcode installato — non è possibile buildare per iOS da Linux/Windows.
+
+1. Aggiungi la dipendenza e la piattaforma (una tantum):
+   ```bash
+   npm install @capacitor/ios
+   npx cap add ios
+   ```
+   Questo crea la cartella `ios/`.
+2. Ad ogni modifica del codice web:
+   ```bash
+   npm run build
+   npx cap sync ios
+   ```
+3. Apri il progetto in Xcode:
+   ```bash
+   npx cap open ios
+   ```
+4. Da Xcode: seleziona un Team di firma (*Signing & Capabilities*), poi *Product → Archive* per generare un `.ipa` da distribuire (TestFlight / App Store) o *Product → Run* per testare su simulatore/device.
+
+## Stack
+
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) (Oxc) per l'HMR di React
+- [Oxlint](https://oxc.rs) per il lint (config in `.oxlintrc.json`)
+- Nessun TypeScript, nessun test suite configurato

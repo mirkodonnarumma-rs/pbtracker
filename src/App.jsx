@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { EXERCISES, INITIAL_LOGS, loadTxt, mmss, range, targetSummary } from './exercises';
+import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary } from './exercises';
+import { parseProgramXlsx } from './importProgram';
 import TodayScreen from './screens/TodayScreen';
 import ActiveScreen from './screens/ActiveScreen';
 import ProgramScreen from './screens/ProgramScreen';
 import HistoryScreen from './screens/HistoryScreen';
+
+const PROGRAM_STORAGE_KEY = 'gymbro.program';
 
 const PROGRESSION = [
   { wk: 'W1', load: '95 kg', reps: '5/5/5/5', pct: 78 },
@@ -16,20 +19,59 @@ const PAST_HISTORY = [
   { label: 'W2 · DAY 3 — LOWER', date: 'WED 26 AUG', target: 78, actual: 78, short: false, delta: '0', open: false, lines: [] },
 ];
 
-function firstOpenIdx(logs) {
-  for (let i = 0; i < EXERCISES.length; i++) {
-    if (Object.keys(logs[i] || {}).length < EXERCISES[i].sets.length) return i;
+function loadStoredProgram() {
+  try {
+    const raw = localStorage.getItem(PROGRAM_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function dayKeyOf(week, day) {
+  return week.key + '|' + day.key;
+}
+
+function firstOpenIdxIn(exercises, dayLogs) {
+  for (let i = 0; i < exercises.length; i++) {
+    if (Object.keys(dayLogs[i] || {}).length < exercises[i].sets.length) return i;
   }
   return 0;
 }
 
+function firstOpenLocation(program, logs) {
+  for (let wi = 0; wi < program.weeks.length; wi++) {
+    const week = program.weeks[wi];
+    for (let di = 0; di < week.days.length; di++) {
+      const day = week.days[di];
+      const dayLogs = logs[dayKeyOf(week, day)] || {};
+      const open = day.exercises.some((e, i) => Object.keys(dayLogs[i] || {}).length < e.sets.length);
+      if (open) return { weekIdx: wi, dayIdx: di };
+    }
+  }
+  const lastWeek = program.weeks.length - 1;
+  return { weekIdx: lastWeek, dayIdx: program.weeks[lastWeek].days.length - 1 };
+}
+
 export default function App() {
   const [screen, setScreen] = useState('today');
-  const [activeIdx, setActiveIdx] = useState(() => firstOpenIdx(INITIAL_LOGS));
+  const [program, setProgram] = useState(() => loadStoredProgram() || DEFAULT_PROGRAM);
+  const [logs, setLogs] = useState(() => (loadStoredProgram() ? {} : DEFAULT_LOGS));
+  const [importError, setImportError] = useState(null);
+
+  const liveLoc = firstOpenLocation(program, logs);
+  const liveWeek = program.weeks[liveLoc.weekIdx];
+  const liveDay = liveWeek.days[liveLoc.dayIdx];
+  const liveDayKey = dayKeyOf(liveWeek, liveDay);
+  const liveExercises = liveDay.exercises;
+  const liveDayLogs = logs[liveDayKey] || {};
+
+  const [selectedWeekIdx, setSelectedWeekIdx] = useState(() => liveLoc.weekIdx);
+  const [selectedDayIdx, setSelectedDayIdx] = useState(() => liveLoc.dayIdx);
+  const [activeIdx, setActiveIdx] = useState(() => firstOpenIdxIn(liveExercises, liveDayLogs));
   const [drafts, setDrafts] = useState({});
   const [rirOpen, setRirOpen] = useState(null);
-  const [logs, setLogs] = useState(INITIAL_LOGS);
-  const [timer, setTimer] = useState({ status: 'idle', remaining: EXERCISES[activeIdx].rest, total: EXERCISES[activeIdx].rest });
+  const [timer, setTimer] = useState({ status: 'idle', remaining: liveExercises[activeIdx].rest, total: liveExercises[activeIdx].rest });
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -42,15 +84,23 @@ export default function App() {
     return () => clearInterval(t);
   }, []);
 
-  const logsFor = (i) => logs[i] || {};
-  const isDoneEx = (i) => Object.keys(logsFor(i)).length >= EXERCISES[i].sets.length;
-  const restOf = (i) => EXERCISES[i].rest;
+  const safeWeekIdx = Math.min(selectedWeekIdx, program.weeks.length - 1);
+  const selWeek = program.weeks[safeWeekIdx];
+  const safeDayIdx = Math.min(selectedDayIdx, selWeek.days.length - 1);
+  const selDay = selWeek.days[safeDayIdx];
+  const selDayKey = dayKeyOf(selWeek, selDay);
+  const selExercises = selDay.exercises;
+  const isLiveDay = selWeek.key === liveWeek.key && selDay.key === liveDay.key;
+
+  const logsOf = (dayKey, i) => (logs[dayKey] || {})[i] || {};
+  const isDoneEx = (i) => Object.keys(logsOf(liveDayKey, i)).length >= liveExercises[i].sets.length;
+  const restOf = (i) => liveExercises[i].rest;
   const draftFor = (i, no) => {
     const k = i + '-' + no;
     if (drafts[k] != null) return drafts[k];
-    const lg = logsFor(i)[no];
+    const lg = logsOf(liveDayKey, i)[no];
     if (lg) return lg.reps;
-    return EXERCISES[i].sets[no - 1].reps;
+    return liveExercises[i].sets[no - 1].reps;
   };
 
   function adjust(i, no, d) {
@@ -58,24 +108,29 @@ export default function App() {
     const v = Math.max(0, Math.min(50, draftFor(i, no) + d));
     setDrafts((prev) => ({ ...prev, [k]: v }));
     setLogs((prev) => {
-      const lg = (prev[i] || {})[no];
+      const dayLogs = prev[liveDayKey] || {};
+      const lg = (dayLogs[i] || {})[no];
       if (!lg) return prev;
-      return { ...prev, [i]: { ...prev[i], [no]: { ...lg, reps: v } } };
+      return { ...prev, [liveDayKey]: { ...dayLogs, [i]: { ...dayLogs[i], [no]: { ...lg, reps: v } } } };
     });
   }
 
   function logSet(i, no) {
     const v = draftFor(i, no);
-    setLogs((prev) => ({ ...prev, [i]: { ...(prev[i] || {}), [no]: { reps: v } } }));
+    setLogs((prev) => {
+      const dayLogs = prev[liveDayKey] || {};
+      return { ...prev, [liveDayKey]: { ...dayLogs, [i]: { ...(dayLogs[i] || {}), [no]: { reps: v } } } };
+    });
     const rest = restOf(i);
     setTimer({ status: 'suggest', remaining: rest, total: rest });
   }
 
   function setRirValue(i, no, v) {
     setLogs((prev) => {
-      const lg = (prev[i] || {})[no] || { reps: draftFor(i, no) };
+      const dayLogs = prev[liveDayKey] || {};
+      const lg = (dayLogs[i] || {})[no] || { reps: draftFor(i, no) };
       const cur = lg.rir;
-      return { ...prev, [i]: { ...(prev[i] || {}), [no]: { ...lg, rir: cur === v ? undefined : v } } };
+      return { ...prev, [liveDayKey]: { ...dayLogs, [i]: { ...(dayLogs[i] || {}), [no]: { ...lg, rir: cur === v ? undefined : v } } } };
     });
   }
 
@@ -85,39 +140,94 @@ export default function App() {
     setActiveIdx(i);
     setRirOpen(null);
     setTimer({ status: 'idle', remaining: rest, total: rest });
+    setSelectedWeekIdx(liveLoc.weekIdx);
+    setSelectedDayIdx(liveLoc.dayIdx);
   }
 
-  const cur = firstOpenIdx(logs);
-  const doneCount = EXERCISES.filter((_, i) => isDoneEx(i)).length;
+  function selectWeek(i) {
+    setSelectedWeekIdx(i);
+    setSelectedDayIdx(0);
+  }
 
-  const todayRows = EXERCISES.map((e, i) => {
-    const lg = logsFor(i);
-    const n = Object.keys(lg).length;
-    const done = isDoneEx(i);
-    const tgt = e.sets.reduce((a, x) => a + x.reps, 0);
-    const act = Object.values(lg).reduce((a, x) => a + x.reps, 0);
-    return {
-      idx: i,
-      n: String(i + 1).padStart(2, '0'),
-      name: e.name,
-      target: targetSummary(e),
-      actual: e.sets.length + ' sets · ' + Object.keys(lg).sort().map((k) => lg[k].reps).join('/') + ' reps',
-      isDone: done,
-      isCurrent: !done && i === cur,
-      isUpcoming: !done && i !== cur,
-      progress: 'SET ' + Math.min(n + 1, e.sets.length) + ' OF ' + e.sets.length,
-      rest: mmss(e.rest),
-      short: done && act < tgt,
-      delta: (act - tgt) + ' reps',
-      open: () => openEx(i),
+  function selectDay(i) {
+    setSelectedDayIdx(i);
+  }
+
+  function importProgramFile(file) {
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const parsed = await parseProgramXlsx(reader.result);
+        localStorage.setItem(PROGRAM_STORAGE_KEY, JSON.stringify(parsed));
+        setProgram(parsed);
+        setLogs({});
+        setDrafts({});
+        setRirOpen(null);
+        setActiveIdx(0);
+        setSelectedWeekIdx(0);
+        setSelectedDayIdx(0);
+        setImportError(null);
+        setScreen('program');
+      } catch (err) {
+        setImportError(err.message || 'Import fallito.');
+      }
     };
-  });
+    reader.onerror = () => setImportError('Impossibile leggere il file.');
+    reader.readAsArrayBuffer(file);
+  }
 
-  const activeEx = EXERCISES[activeIdx];
+  function buildDayRows(exercises, dayKey, interactive) {
+    const dayLogsMap = {};
+    exercises.forEach((_, i) => { dayLogsMap[i] = logsOf(dayKey, i); });
+    const cur = firstOpenIdxIn(exercises, dayLogsMap);
+    return exercises.map((e, i) => {
+      const lg = dayLogsMap[i];
+      const n = Object.keys(lg).length;
+      const done = n >= e.sets.length;
+      const tgt = e.sets.reduce((a, x) => a + x.reps, 0);
+      const act = Object.values(lg).reduce((a, x) => a + x.reps, 0);
+      return {
+        idx: i,
+        n: String(i + 1).padStart(2, '0'),
+        name: e.name,
+        target: targetSummary(e),
+        actual: e.sets.length + ' sets · ' + Object.keys(lg).sort().map((k) => lg[k].reps).join('/') + ' reps',
+        isDone: done,
+        isCurrent: interactive && !done && i === cur,
+        isUpcoming: !done && !(interactive && i === cur),
+        progress: 'SET ' + Math.min(n + 1, e.sets.length) + ' OF ' + e.sets.length,
+        rest: mmss(e.rest),
+        short: done && act < tgt,
+        delta: (act - tgt) + ' reps',
+        open: interactive ? () => openEx(i) : undefined,
+      };
+    });
+  }
+
+  const todayRows = buildDayRows(selExercises, selDayKey, isLiveDay);
+  const doneCount = todayRows.filter((r) => r.isDone).length;
+  const liveCurIdx = firstOpenIdxIn(liveExercises, liveDayLogs);
+  const currentName = liveExercises[liveCurIdx].name;
+
+  const weeksStrip = program.weeks.map((w, i) => ({
+    key: w.key,
+    label: w.label,
+    sub: w.sub,
+    isSelected: i === safeWeekIdx,
+    onClick: () => selectWeek(i),
+  }));
+  const daysStrip = selWeek.days.map((d, i) => ({
+    key: d.key,
+    label: d.key,
+    isSelected: i === safeDayIdx,
+    onClick: () => selectDay(i),
+  }));
+
+  const activeEx = liveExercises[activeIdx];
   const setRows = activeEx.sets.map((t, k) => {
     const no = k + 1;
-    const lg = logsFor(activeIdx)[no];
-    const nextNo = Object.keys(logsFor(activeIdx)).length + 1;
+    const lg = logsOf(liveDayKey, activeIdx)[no];
+    const nextNo = Object.keys(logsOf(liveDayKey, activeIdx)).length + 1;
     const actual = draftFor(activeIdx, no);
     const short = !!lg && actual < t.reps;
     const open = rirOpen === activeIdx + '-' + no;
@@ -143,15 +253,16 @@ export default function App() {
   const ex = {
     name: activeEx.name,
     note: activeEx.note,
-    pos: (activeIdx + 1) + ' / ' + EXERCISES.length,
+    pos: (activeIdx + 1) + ' / ' + liveExercises.length,
+    weekDayLabel: liveWeek.label + ' · DAY ' + (liveLoc.dayIdx + 1),
     setCount: String(activeEx.sets.length),
     repRange: range(repsSet),
     loadRange: loadsSet[0] == null ? 'BW' : range(loadsSet),
     rirRange: range(rirsSet),
   };
   const exComplete = isDoneEx(activeIdx);
-  const nextIdx = Math.min(activeIdx + 1, EXERCISES.length - 1);
-  const nextSetNo = Math.min(Object.keys(logsFor(activeIdx)).length + 1, activeEx.sets.length);
+  const nextIdx = Math.min(activeIdx + 1, liveExercises.length - 1);
+  const nextSetNo = Math.min(Object.keys(logsOf(liveDayKey, activeIdx)).length + 1, activeEx.sets.length);
 
   const timerView = {
     isIdle: timer.status === 'idle',
@@ -163,18 +274,30 @@ export default function App() {
     pct: (timer.remaining / timer.total) * 100,
   };
 
-  const programTable = EXERCISES.map((e) => ({
+  const programTable = selExercises.map((e) => ({
     name: e.name,
     rest: mmss(e.rest),
     varies: new Set(e.sets.map((x) => x.load + '/' + x.rir)).size > 1,
     rows: e.sets.map((x, k) => ({ no: k + 1, reps: String(x.reps), load: loadTxt(x.load), rir: String(x.rir) })),
   }));
 
+  const dayCounts = program.weeks.map((w) => w.days.length);
+  const exCounts = program.weeks.flatMap((w) => w.days.map((d) => d.exercises.length));
+  const programSummary = program.weeks.length + ' WEEKS · ' + range(dayCounts) + ' DAYS / WEEK · ' + range(exCounts) + ' EXERCISES / DAY';
+
+  const trainingDays = selWeek.days.map((d, i) => ({
+    key: d.key,
+    label: d.label,
+    summary: d.exercises.length + ' exercises · ' + d.exercises.reduce((a, e) => a + e.sets.length, 0) + ' sets',
+    isSelected: i === safeDayIdx,
+    onClick: () => selectDay(i),
+  }));
+
   let liveTarget = 0;
   let liveActual = 0;
   const liveLines = [];
-  EXERCISES.forEach((e, i) => {
-    const lg = logsFor(i);
+  liveExercises.forEach((e, i) => {
+    const lg = logsOf(liveDayKey, i);
     if (!Object.keys(lg).length) return;
     let tgt = 0;
     let act = 0;
@@ -188,19 +311,17 @@ export default function App() {
     });
     liveTarget += tgt;
     liveActual += act;
-    const loads = [...new Set(e.sets.map((x) => x.load))];
-    const loadStr = loads[0] == null ? 'BW' : loads.length > 1 ? Math.max(...loads) + '–' + Math.min(...loads) : loads[0];
     liveLines.push({
       name: e.name,
-      target: e.sets.map((x) => x.reps).join('/') + ' @ ' + loadStr,
+      target: e.sets.map((x) => x.reps).join('/') + ' @ ' + (e.sets[0].load == null ? 'BW' : range([...new Set(e.sets.map((x) => x.load))])),
       actual: e.sets.map((x, k) => (lg[k + 1] ? lg[k + 1].reps : '—')).join('/'),
       short: sh,
     });
   });
-  const dayTarget = EXERCISES.reduce((a, e) => a + e.sets.reduce((b, x) => b + x.reps, 0), 0);
+  const dayTarget = liveExercises.reduce((a, e) => a + e.sets.reduce((b, x) => b + x.reps, 0), 0);
   const history = [
     {
-      label: 'W3 · DAY 1 — LOWER',
+      label: liveWeek.label + ' · DAY ' + (liveLoc.dayIdx + 1) + ' — ' + liveDay.label,
       date: 'IN PROGRESS',
       target: liveTarget,
       actual: liveActual,
@@ -224,8 +345,14 @@ export default function App() {
           <TodayScreen
             todayRows={todayRows}
             doneCount={doneCount}
-            currentName={EXERCISES[cur].name}
-            continueSession={() => openEx(cur)}
+            totalCount={selExercises.length}
+            weekNumberLabel={'WEEK ' + (safeWeekIdx + 1) + ' / ' + program.weeks.length}
+            dayLabel={'DAY ' + (safeDayIdx + 1)}
+            daySubLabel={selDay.label}
+            weeksStrip={weeksStrip}
+            daysStrip={daysStrip}
+            currentName={currentName}
+            continueSession={() => openEx(liveCurIdx)}
             goProgram={goProgram}
             goHistory={goHistory}
           />
@@ -235,7 +362,7 @@ export default function App() {
             ex={ex}
             setRows={setRows}
             exComplete={exComplete}
-            nextExName={EXERCISES[nextIdx].name}
+            nextExName={liveExercises[nextIdx].name}
             nextSetNo={nextSetNo}
             timer={timerView}
             goToday={goToday}
@@ -251,7 +378,17 @@ export default function App() {
           />
         )}
         {screen === 'program' && (
-          <ProgramScreen programTable={programTable} goToday={goToday} goHistory={goHistory} />
+          <ProgramScreen
+            programTable={programTable}
+            programSummary={programSummary}
+            weeksStrip={weeksStrip}
+            trainingDays={trainingDays}
+            weekTargetsLabel={selWeek.label + ' TARGETS — PER SET'}
+            onImportFile={importProgramFile}
+            importError={importError}
+            goToday={goToday}
+            goHistory={goHistory}
+          />
         )}
         {screen === 'history' && (
           <HistoryScreen progression={PROGRESSION} history={history} goToday={goToday} goProgram={goProgram} />

@@ -105,7 +105,7 @@ export default function ActiveScreen({
         <button onClick={goToday} style={{ width: 44, height: 44, border: 0, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', padding: 0 }}>
           <BackIcon />
         </button>
-        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>WEEK 3 · DAY 1 · EXERCISE {ex.pos}</div>
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>{ex.weekDayLabel} · EXERCISE {ex.pos}</div>
         <div style={{ width: 44 }} />
       </div>
 

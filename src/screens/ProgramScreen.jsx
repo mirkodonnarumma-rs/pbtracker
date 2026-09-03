@@ -3,11 +3,14 @@ import TabBar from './TabBar';
 
 const codeCell = { flex: 1, height: 52, border: '2px solid var(--ruleS)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 24 };
 const weekCell = (now) => ({
-  flex: 1, height: 30, display: 'flex', alignItems: 'center', paddingLeft: 5,
+  flex: 1, height: 30, cursor: 'pointer', display: 'flex', alignItems: 'center', paddingLeft: 5,
   background: now ? 'var(--ac)' : 'var(--surf2)',
 });
 
-export default function ProgramScreen({ programTable, goToday, goHistory }) {
+export default function ProgramScreen({
+  programTable, programSummary, weeksStrip, trainingDays, weekTargetsLabel,
+  onImportFile, importError, goToday, goHistory,
+}) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <div style={{ padding: '8px 20px 12px' }}>
@@ -29,32 +32,51 @@ export default function ProgramScreen({ programTable, goToday, goHistory }) {
         </div>
 
         <div style={{ padding: '14px 20px 12px', borderBottom: '2px solid var(--rule)' }}>
+          <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)', marginBottom: 8 }}>IMPORT PT PROGRAM (.xlsx)</div>
+          <label style={{ display: 'inline-flex', alignItems: 'center', height: 40, padding: '0 14px', border: '2px solid var(--rule)', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, letterSpacing: '.08em' }}>
+            CHOOSE FILE
+            <input
+              type="file"
+              accept=".xlsx"
+              onChange={(e) => { if (e.target.files[0]) onImportFile(e.target.files[0]); e.target.value = ''; }}
+              style={{ display: 'none' }}
+            />
+          </label>
+          {importError && (
+            <div style={{ marginTop: 8, fontSize: 12, color: '#ff563c', fontWeight: 600, textWrap: 'pretty' }}>{importError}</div>
+          )}
+        </div>
+
+        <div style={{ padding: '14px 20px 12px', borderBottom: '2px solid var(--rule)' }}>
           <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 22, letterSpacing: '-.02em' }}>POWERBUILDING · BLOCK A</div>
-          <div style={{ fontSize: 12, color: 'var(--mut)', letterSpacing: '.06em', marginTop: 4, fontWeight: 600 }}>7 WEEKS · 4 DAYS / WEEK · 5–9 EXERCISES / DAY</div>
+          <div style={{ fontSize: 12, color: 'var(--mut)', letterSpacing: '.06em', marginTop: 4, fontWeight: 600 }}>{programSummary}</div>
           <div style={{ display: 'flex', gap: 2, marginTop: 12 }}>
-            {['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7'].map((w) => (
-              <div key={w} style={w === 'W3' ? weekCell(true) : { ...weekCell(false), border: w === 'W1' || w === 'W2' ? 'none' : '2px solid var(--rule)', background: w === 'W1' || w === 'W2' ? 'var(--surf2)' : 'transparent' }}>
-                <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 11, color: w === 'W3' ? '#fff' : 'var(--mut)' }}>{w}</span>
+            {weeksStrip.map((w) => (
+              <div key={w.key} onClick={w.onClick} style={weekCell(w.isSelected)}>
+                <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 11, color: w.isSelected ? '#fff' : 'var(--mut)' }}>{w.label}</span>
               </div>
             ))}
-          </div>
-          <div style={{ display: 'flex', gap: 14, marginTop: 6, fontSize: 10, fontWeight: 600, letterSpacing: '.08em', color: 'var(--mut)' }}>
-            <span>W1–5 PROGRESSIVE</span><span>W6 DELOAD</span><span>W7 TESTING</span>
           </div>
         </div>
 
         <div style={{ padding: '12px 20px 6px', fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>TRAINING DAYS</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 20px', borderBottom: '2px solid var(--rule)', background: 'var(--surf)' }}>
-          <div style={{ width: 26, fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, color: 'var(--acL)' }}>01</div>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>LOWER · SQUAT FOCUS</div>
-            <div style={{ fontSize: 12, color: 'var(--mut)' }}>7 exercises · 24 sets</div>
+        {trainingDays.map((d) => (
+          <div
+            key={d.key}
+            onClick={d.onClick}
+            style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 20px', cursor: 'pointer', borderBottom: '2px solid var(--rule)', background: d.isSelected ? 'var(--surf)' : 'transparent' }}
+          >
+            <div style={{ width: 26, fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, color: 'var(--acL)' }}>{d.key}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{d.label}</div>
+              <div style={{ fontSize: 12, color: 'var(--mut)' }}>{d.summary}</div>
+            </div>
+            <ChevronRightIcon stroke="rgba(243,242,242,.5)" />
           </div>
-          <ChevronRightIcon stroke="rgba(243,242,242,.5)" />
-        </div>
+        ))}
 
         <div style={{ padding: '12px 20px 14px', borderBottom: '2px solid var(--rule)' }}>
-          <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)', marginBottom: 8 }}>WEEK 3 TARGETS — PER SET</div>
+          <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)', marginBottom: 8 }}>{weekTargetsLabel}</div>
           {programTable.map((p) => (
             <div key={p.name} style={{ marginBottom: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>

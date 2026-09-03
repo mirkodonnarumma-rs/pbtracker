@@ -79,6 +79,21 @@ export const INITIAL_LOGS = {
   2: { 1: { reps: 8 }, 2: { reps: 11 } },
 };
 
+export const DEFAULT_PROGRAM = {
+  weeks: [
+    {
+      key: 'W1',
+      label: 'W1',
+      sub: null,
+      days: [{ key: 'D1', label: 'LOWER · SQUAT FOCUS', exercises: EXERCISES }],
+    },
+  ],
+};
+
+export const DEFAULT_LOGS = {
+  'W1|D1': INITIAL_LOGS,
+};
+
 export function loadTxt(l) {
   return l == null ? 'BW' : String(l) + ' kg';
 }
