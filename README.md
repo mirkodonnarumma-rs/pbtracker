@@ -20,14 +20,26 @@ L'app persiste programma importato, log delle serie e giorni saltati in `localSt
 - `gymbro.logs` — serie loggate per giorno
 - `gymbro.skips` — giorni marcati come saltati
 
-Per ripartire da una situazione pulita (nessun dato inserito), apri la console DevTools del browser sulla pagina dell'app ed esegui:
+`localStorage` non è un file di progetto: è gestito dal browser (o dalla WebView, su Android) ed è legato all'origine (dominio+porta) su cui gira l'app — non c'è una singola "directory" universale da ripulire a mano, il percorso cambia per browser/piattaforma. Il modo giusto è sempre uno di quelli sotto, non modificare i file del browser direttamente.
+
+**Da console (qualsiasi browser)**, sulla pagina dell'app:
 
 ```js
 ['gymbro.program', 'gymbro.logs', 'gymbro.skips'].forEach((k) => localStorage.removeItem(k));
 location.reload();
 ```
 
-In alternativa, da DevTools → *Application* → *Local Storage* → dominio dell'app, elimina manualmente le tre chiavi (o l'intero storage con *Clear site data*) e ricarica la pagina.
+**Chrome / Chromium (dev, es. `localhost:5173`)**: DevTools (`F12`) → tab *Application* → *Storage* → *Local Storage* → seleziona l'origine dell'app → elimina le tre chiavi col tasto destro, o *Clear site data* in alto per ripulire tutto. Dati salvati fisicamente sotto il profilo del browser, es. `~/.config/google-chrome/Default/Local Storage/leveldb/` (o `~/.config/chromium/...`) — è un DB leveldb binario, va gestito da DevTools, non a mano.
+
+**Firefox (dev)**: DevTools (`F12`) → tab *Archiviazione* (*Storage*) → *Archiviazione locale* → seleziona l'origine → elimina le chiavi (tasto destro → *Delete*), o l'icona del cestino per tutte. Dati sotto `~/.mozilla/firefox/<profilo>/storage/default/http+++localhost+5173/ls/`.
+
+**Android (app installata via Capacitor)**: i dati vivono nello storage privato dell'app (`/data/data/com.gymbro.powerbuilding/app_webview/...`), non accessibile senza root. Per pulire con un device/emulatore in debug e `adb` disponibile:
+
+```bash
+adb shell pm clear com.gymbro.powerbuilding
+```
+
+Nota: questo cancella *tutti* i dati dell'app (equivalente a disinstalla/reinstalla), non solo `localStorage` — non c'è un modo più selettivo senza root. In alternativa, disinstalla e reinstalla l'APK.
 
 ## Generare il pacchetto Android (APK)
 
