@@ -103,7 +103,9 @@ export function mmss(s) {
 }
 
 export function range(a) {
-  return a.length > 1 ? Math.min(...a) + '–' + Math.max(...a) : String(a[0]);
+  const lo = Math.min(...a);
+  const hi = Math.max(...a);
+  return lo === hi ? String(lo) : lo + '–' + hi;
 }
 
 export function dayStatus(day, dayLogs, isSkipped) {
