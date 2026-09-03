@@ -62,6 +62,7 @@ export default function App() {
   const [logs, setLogs] = useState(() => loadStoredLogs() || (loadStoredProgram() ? {} : DEFAULT_LOGS));
   const [skips, setSkips] = useState(() => loadStoredSkips() || {});
   const [importError, setImportError] = useState(null);
+  const [hasImportedProgram, setHasImportedProgram] = useState(() => !!loadStoredProgram());
 
   useEffect(() => {
     localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(logs));
@@ -190,6 +191,7 @@ export default function App() {
         const parsed = await parseProgramXlsx(reader.result);
         localStorage.setItem(PROGRAM_STORAGE_KEY, JSON.stringify(parsed));
         setProgram(parsed);
+        setHasImportedProgram(true);
         setLogs({});
         setSkips({});
         setDrafts({});
@@ -325,7 +327,7 @@ export default function App() {
 
   const dayCounts = program.weeks.map((w) => w.days.length);
   const exCounts = program.weeks.flatMap((w) => w.days.map((d) => d.exercises.length));
-  const programSummary = program.weeks.length + ' WEEKS · ' + range(dayCounts) + ' DAYS / WEEK · ' + range(exCounts) + ' EXERCISES / DAY';
+  const programSummary = program.weeks.length + ' WEEKS - ' + range(dayCounts) + ' DAYS PER WEEK - ' + range(exCounts) + ' EXERCISES PER DAY';
 
   const trainingDays = selWeek.days.map((d) => ({
     key: d.key,
@@ -423,6 +425,7 @@ export default function App() {
             trainingDays={trainingDays}
             onImportFile={importProgramFile}
             importError={importError}
+            hasImportedProgram={hasImportedProgram}
             goToday={goToday}
             goHistory={goHistory}
           />

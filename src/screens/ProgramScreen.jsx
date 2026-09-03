@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { CheckIcon, ChevronRightIcon } from '../icons';
+import { ChevronRightIcon } from '../icons';
 import TabBar from './TabBar';
 
-const codeCell = { flex: 1, height: 52, border: '2px solid var(--ruleS)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 24 };
+// codeCell — dormant with the PROGRAM CODE section below (see body).
+// const codeCell = { flex: 1, height: 52, border: '2px solid var(--ruleS)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 24 };
 const weekCell = (now) => ({
   flex: 1, height: 30, cursor: 'pointer', display: 'flex', alignItems: 'center', paddingLeft: 5,
   background: now ? 'var(--ac)' : 'var(--surf2)',
@@ -56,7 +57,7 @@ function DayAccordion({ day, isOpen, onToggle }) {
 
 export default function ProgramScreen({
   programSummary, weeksStrip, trainingDays,
-  onImportFile, importError, goToday, goHistory,
+  onImportFile, importError, hasImportedProgram, goToday, goHistory,
 }) {
   const [expandedDays, setExpandedDays] = useState(() => new Set());
   const toggleDay = (key) => {
@@ -69,11 +70,8 @@ export default function ProgramScreen({
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <div style={{ padding: '8px 20px 12px' }}>
-        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>ASSIGNED BY MAYA ORTIZ, PT</div>
-        <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 34, lineHeight: 1, letterSpacing: '-.025em', marginTop: 6 }}>PROGRAM</div>
-      </div>
-      <div style={{ flex: 1, overflow: 'auto', minHeight: 0, borderTop: '2px solid var(--ruleS)' }}>
+      <div style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
+        {/* PROGRAM CODE — dormant until PT-to-client code redemption ships.
         <div style={{ padding: '14px 20px 16px', borderBottom: '2px solid var(--rule)' }}>
           <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)', marginBottom: 8 }}>PROGRAM CODE</div>
           <div style={{ display: 'flex', gap: 4 }}>
@@ -86,11 +84,18 @@ export default function ProgramScreen({
             <span style={{ fontSize: 12, color: 'var(--acL)', fontWeight: 600 }}>Redeemed 12 Aug · targets sync each week</span>
           </div>
         </div>
+        */}
 
-        <div style={{ padding: '14px 20px 12px', borderBottom: '2px solid var(--rule)' }}>
-          <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)', marginBottom: 8 }}>IMPORT PT PROGRAM (.xlsx)</div>
-          <label style={{ display: 'inline-flex', alignItems: 'center', height: 40, padding: '0 14px', border: '2px solid var(--rule)', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, letterSpacing: '.08em' }}>
-            CHOOSE FILE
+        <div style={{ padding: '20px 20px 18px', borderBottom: '2px solid var(--rule)' }}>
+          <label
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, height: 52,
+              border: '2px dashed var(--rule)', cursor: 'pointer',
+              fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, letterSpacing: '.08em', color: 'var(--acL)',
+            }}
+          >
+            <span style={{ fontSize: 16, lineHeight: 1 }}>+</span>
+            {hasImportedProgram ? 'UPDATE PROGRAM' : 'UPLOAD PROGRAM'}
             <input
               type="file"
               accept=".xlsx"
@@ -104,8 +109,7 @@ export default function ProgramScreen({
         </div>
 
         <div style={{ padding: '14px 20px 12px', borderBottom: '2px solid var(--rule)' }}>
-          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 22, letterSpacing: '-.02em' }}>POWERBUILDING · BLOCK A</div>
-          <div style={{ fontSize: 12, color: 'var(--mut)', letterSpacing: '.06em', marginTop: 4, fontWeight: 600 }}>{programSummary}</div>
+          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 22, letterSpacing: '-.02em' }}>{programSummary}</div>
           <div style={{ display: 'flex', gap: 2, marginTop: 12 }}>
             {weeksStrip.map((w) => (
               <div key={w.key} onClick={w.onClick} style={weekCell(w.isSelected)}>
@@ -115,12 +119,10 @@ export default function ProgramScreen({
           </div>
         </div>
 
-        <div style={{ padding: '12px 20px 6px', fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>TRAINING DAYS</div>
+        <div style={{ padding: '12px 20px 6px', fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>TARGETS FOR TRAINING DAYS</div>
         {trainingDays.map((d) => (
           <DayAccordion key={d.key} day={d} isOpen={expandedDays.has(d.key)} onToggle={() => toggleDay(d.key)} />
         ))}
-
-        <div style={{ padding: '14px 20px 28px', fontSize: 12, color: 'var(--mut)', textWrap: 'pretty' }}>Loads and RIR are set by your PT per week and per set. You log actual reps only.</div>
       </div>
       <TabBar screen="program" goToday={goToday} goProgram={() => {}} goHistory={goHistory} />
     </div>
