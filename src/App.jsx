@@ -390,9 +390,7 @@ export default function App() {
             todayRows={todayRows}
             doneCount={doneCount}
             totalCount={selExercises.length}
-            weekNumberLabel={'WEEK ' + (safeWeekIdx + 1) + ' / ' + program.weeks.length}
             dayLabel={'DAY ' + (safeDayIdx + 1)}
-            daySubLabel={selDay.label}
             weeksStrip={weeksStrip}
             daysStrip={daysStrip}
             programComplete={programComplete}

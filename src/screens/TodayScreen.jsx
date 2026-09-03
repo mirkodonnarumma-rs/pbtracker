@@ -2,21 +2,17 @@ import { CheckIcon, ChevronRightIcon } from '../icons';
 import TabBar from './TabBar';
 
 export default function TodayScreen({
-  todayRows, doneCount, totalCount, weekNumberLabel, dayLabel, daySubLabel,
+  todayRows, doneCount, totalCount, dayLabel,
   weeksStrip, daysStrip, programComplete, isSkipped, onToggleSkip, goProgram, goHistory,
 }) {
   const canSkip = doneCount < totalCount;
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <div style={{ padding: '8px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>POWERBUILDING · BLOCK A</div>
-        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.14em', color: 'var(--acL)', fontFamily: 'var(--font-heading)' }}>{weekNumberLabel}</div>
-      </div>
-      <div style={{ padding: '10px 20px 12px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+      <div style={{ padding: '8px 20px 12px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
         <div style={{ opacity: isSkipped ? .45 : 1, transition: 'opacity .15s' }}>
           <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 44, lineHeight: .92, letterSpacing: '-.025em' }}>{dayLabel}</div>
           <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.1em', color: 'var(--mut)', marginTop: 8 }}>
-            {isSkipped ? 'SKIPPED' : daySubLabel + ' · ' + doneCount + ' OF ' + totalCount + ' LOGGED'}
+            {isSkipped ? 'SKIPPED' : doneCount + ' OF ' + totalCount + ' EXERCISES LOGGED'}
           </div>
         </div>
         {canSkip && (
