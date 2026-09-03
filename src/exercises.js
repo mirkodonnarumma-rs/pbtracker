@@ -106,6 +106,14 @@ export function range(a) {
   return a.length > 1 ? Math.min(...a) + '–' + Math.max(...a) : String(a[0]);
 }
 
+export function dayStatus(day, dayLogs, isSkipped) {
+  if (isSkipped) return 'skipped';
+  const done = day.exercises.every((e, i) => Object.keys(dayLogs[i] || {}).length >= e.sets.length);
+  if (done) return 'done';
+  const anyLogged = day.exercises.some((e, i) => Object.keys(dayLogs[i] || {}).length > 0);
+  return anyLogged ? 'partial' : 'pending';
+}
+
 export function targetSummary(ex) {
   const reps = [...new Set(ex.sets.map((s) => s.reps))];
   const loads = [...new Set(ex.sets.map((s) => s.load))];

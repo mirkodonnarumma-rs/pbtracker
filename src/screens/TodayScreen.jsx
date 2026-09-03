@@ -3,19 +3,36 @@ import TabBar from './TabBar';
 
 export default function TodayScreen({
   todayRows, doneCount, totalCount, weekNumberLabel, dayLabel, daySubLabel,
-  weeksStrip, daysStrip, programComplete, goProgram, goHistory,
+  weeksStrip, daysStrip, programComplete, isSkipped, onToggleSkip, goProgram, goHistory,
 }) {
+  const canSkip = doneCount < totalCount;
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <div style={{ padding: '8px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>POWERBUILDING · BLOCK A</div>
         <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.14em', color: 'var(--acL)', fontFamily: 'var(--font-heading)' }}>{weekNumberLabel}</div>
       </div>
-      <div style={{ padding: '10px 20px 12px' }}>
-        <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 44, lineHeight: .92, letterSpacing: '-.025em' }}>{dayLabel}</div>
-        <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.1em', color: 'var(--mut)', marginTop: 8 }}>
-          {daySubLabel} · {doneCount} OF {totalCount} LOGGED
+      <div style={{ padding: '10px 20px 12px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+        <div style={{ opacity: isSkipped ? .45 : 1, transition: 'opacity .15s' }}>
+          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 44, lineHeight: .92, letterSpacing: '-.025em' }}>{dayLabel}</div>
+          <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.1em', color: 'var(--mut)', marginTop: 8 }}>
+            {isSkipped ? 'SKIPPED' : daySubLabel + ' · ' + doneCount + ' OF ' + totalCount + ' LOGGED'}
+          </div>
         </div>
+        {canSkip && (
+          <button
+            onClick={onToggleSkip}
+            style={{
+              flex: 'none', marginTop: 6, height: 32, padding: '0 12px', cursor: 'pointer',
+              fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 11, letterSpacing: '.1em',
+              border: '2px solid ' + (isSkipped ? 'var(--acL)' : 'var(--rule)'),
+              background: isSkipped ? 'var(--acL)' : 'transparent',
+              color: isSkipped ? '#fff' : 'var(--mut)',
+            }}
+          >
+            {isSkipped ? 'SKIPPED' : 'SKIP DAY'}
+          </button>
+        )}
       </div>
 
       <div style={{ display: 'flex', gap: 2, padding: '0 20px 10px' }}>
@@ -56,7 +73,7 @@ export default function TodayScreen({
       )}
 
       <div style={{ height: 2, background: 'var(--ruleS)' }} />
-      <div style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
+      <div style={{ flex: 1, overflow: 'auto', minHeight: 0, opacity: isSkipped ? .45 : 1, transition: 'opacity .15s' }}>
         {todayRows.map((row) => {
           if (row.isDone) {
             return (

@@ -12,6 +12,23 @@ npm run preview   # anteprima della build di produzione
 npm run lint       # oxlint
 ```
 
+### Ripulire lo stato locale (localStorage)
+
+L'app persiste programma importato, log delle serie e giorni saltati in `localStorage`, sotto queste chiavi:
+
+- `gymbro.program` — programma attivo (fallback al programma demo se assente)
+- `gymbro.logs` — serie loggate per giorno
+- `gymbro.skips` — giorni marcati come saltati
+
+Per ripartire da una situazione pulita (nessun dato inserito), apri la console DevTools del browser sulla pagina dell'app ed esegui:
+
+```js
+['gymbro.program', 'gymbro.logs', 'gymbro.skips'].forEach((k) => localStorage.removeItem(k));
+location.reload();
+```
+
+In alternativa, da DevTools → *Application* → *Local Storage* → dominio dell'app, elimina manualmente le tre chiavi (o l'intero storage con *Clear site data*) e ricarica la pagina.
+
 ## Generare il pacchetto Android (APK)
 
 Prerequisiti: [Android Studio](https://developer.android.com/studio) installato (fornisce SDK + Gradle) e la piattaforma `android/` già presente in questo repo.

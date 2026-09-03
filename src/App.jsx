@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary } from './exercises';
+import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, dayStatus } from './exercises';
 import { parseProgramXlsx } from './importProgram';
 import TodayScreen from './screens/TodayScreen';
 import ActiveScreen from './screens/ActiveScreen';
@@ -7,25 +7,28 @@ import ProgramScreen from './screens/ProgramScreen';
 import HistoryScreen from './screens/HistoryScreen';
 
 const PROGRAM_STORAGE_KEY = 'gymbro.program';
+const LOGS_STORAGE_KEY = 'gymbro.logs';
+const SKIPS_STORAGE_KEY = 'gymbro.skips';
 
-const PROGRESSION = [
-  { wk: 'W1', load: '95 kg', reps: '5/5/5/5', pct: 78 },
-  { wk: 'W2', load: '100 kg', reps: '5/5/5/5', pct: 88 },
-  { wk: 'W3', load: '105 kg', reps: '5/5/5/4', pct: 100 },
-];
-
-const PAST_HISTORY = [
-  { label: 'W2 · DAY 4 — UPPER PULL', date: 'FRI 28 AUG', target: 96, actual: 94, short: true, delta: '−2', open: false, lines: [] },
-  { label: 'W2 · DAY 3 — LOWER', date: 'WED 26 AUG', target: 78, actual: 78, short: false, delta: '0', open: false, lines: [] },
-];
-
-function loadStoredProgram() {
+function loadStoredJson(key) {
   try {
-    const raw = localStorage.getItem(PROGRAM_STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
+}
+
+function loadStoredProgram() {
+  return loadStoredJson(PROGRAM_STORAGE_KEY);
+}
+
+function loadStoredLogs() {
+  return loadStoredJson(LOGS_STORAGE_KEY);
+}
+
+function loadStoredSkips() {
+  return loadStoredJson(SKIPS_STORAGE_KEY);
 }
 
 function dayKeyOf(week, day) {
@@ -39,14 +42,14 @@ function firstOpenIdxIn(exercises, dayLogs) {
   return 0;
 }
 
-function firstOpenLocation(program, logs) {
+function firstUnresolvedLocation(program, logs, skips) {
   for (let wi = 0; wi < program.weeks.length; wi++) {
     const week = program.weeks[wi];
     for (let di = 0; di < week.days.length; di++) {
       const day = week.days[di];
-      const dayLogs = logs[dayKeyOf(week, day)] || {};
-      const open = day.exercises.some((e, i) => Object.keys(dayLogs[i] || {}).length < e.sets.length);
-      if (open) return { weekIdx: wi, dayIdx: di };
+      const dayKey = dayKeyOf(week, day);
+      const status = dayStatus(day, logs[dayKey] || {}, !!skips[dayKey]);
+      if (status === 'pending' || status === 'partial') return { weekIdx: wi, dayIdx: di };
     }
   }
   const lastWeek = program.weeks.length - 1;
@@ -56,10 +59,19 @@ function firstOpenLocation(program, logs) {
 export default function App() {
   const [screen, setScreen] = useState('today');
   const [program, setProgram] = useState(() => loadStoredProgram() || DEFAULT_PROGRAM);
-  const [logs, setLogs] = useState(() => (loadStoredProgram() ? {} : DEFAULT_LOGS));
+  const [logs, setLogs] = useState(() => loadStoredLogs() || (loadStoredProgram() ? {} : DEFAULT_LOGS));
+  const [skips, setSkips] = useState(() => loadStoredSkips() || {});
   const [importError, setImportError] = useState(null);
 
-  const liveLoc = firstOpenLocation(program, logs);
+  useEffect(() => {
+    localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(logs));
+  }, [logs]);
+
+  useEffect(() => {
+    localStorage.setItem(SKIPS_STORAGE_KEY, JSON.stringify(skips));
+  }, [skips]);
+
+  const liveLoc = firstUnresolvedLocation(program, logs, skips);
   const liveWeek = program.weeks[liveLoc.weekIdx];
   const liveDay = liveWeek.days[liveLoc.dayIdx];
   const liveDayKey = dayKeyOf(liveWeek, liveDay);
@@ -88,14 +100,17 @@ export default function App() {
   useEffect(() => {
     const prev = prevLiveLocRef.current;
     if (prev.weekIdx !== liveLoc.weekIdx || prev.dayIdx !== liveLoc.dayIdx) {
+      const prevWeek = program.weeks[prev.weekIdx];
+      const prevDay = prevWeek.days[prev.dayIdx];
+      const resolvedBySkip = !!skips[dayKeyOf(prevWeek, prevDay)];
       const wasFollowingLive = selectedWeekIdx === prev.weekIdx && selectedDayIdx === prev.dayIdx;
-      if (screen !== 'active' && wasFollowingLive && liveLoc.weekIdx === prev.weekIdx) {
+      if (screen !== 'active' && wasFollowingLive && liveLoc.weekIdx === prev.weekIdx && !resolvedBySkip) {
         setSelectedDayIdx(liveLoc.dayIdx);
       }
     }
     prevLiveLocRef.current = liveLoc;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- liveLoc is a fresh object every render; track its primitives instead
-  }, [liveLoc.weekIdx, liveLoc.dayIdx, selectedWeekIdx, selectedDayIdx, screen]);
+  }, [liveLoc.weekIdx, liveLoc.dayIdx, selectedWeekIdx, selectedDayIdx, screen, program, skips]);
 
   const safeWeekIdx = Math.min(selectedWeekIdx, program.weeks.length - 1);
   const selWeek = program.weeks[safeWeekIdx];
@@ -162,6 +177,14 @@ export default function App() {
     setSelectedDayIdx(i);
   }
 
+  function toggleSkip(dayKey) {
+    setSkips((prev) => {
+      const next = { ...prev };
+      if (next[dayKey]) delete next[dayKey]; else next[dayKey] = true;
+      return next;
+    });
+  }
+
   function importProgramFile(file) {
     const reader = new FileReader();
     reader.onload = async () => {
@@ -170,6 +193,7 @@ export default function App() {
         localStorage.setItem(PROGRAM_STORAGE_KEY, JSON.stringify(parsed));
         setProgram(parsed);
         setLogs({});
+        setSkips({});
         setDrafts({});
         setRirOpen(null);
         setActiveIdx(0);
@@ -209,17 +233,26 @@ export default function App() {
     });
   }
 
-  function isDayFullyDone(week, day) {
+  function dayLogsMapOf(dayKey, day) {
+    const map = {};
+    day.exercises.forEach((_, i) => { map[i] = logsOf(dayKey, i); });
+    return map;
+  }
+
+  function statusOf(week, day) {
     const dk = dayKeyOf(week, day);
-    return day.exercises.every((e, i) => Object.keys(logsOf(dk, i)).length >= e.sets.length);
+    return dayStatus(day, dayLogsMapOf(dk, day), !!skips[dk]);
   }
 
   const todayRows = buildDayRows(selExercises, selDayKey);
   const doneCount = todayRows.filter((r) => r.isDone).length;
-  const selDayLogsMap = {};
-  selExercises.forEach((_, i) => { selDayLogsMap[i] = logsOf(selDayKey, i); });
+  const selDayLogsMap = dayLogsMapOf(selDayKey, selDay);
   const curIdxInSelDay = firstOpenIdxIn(selExercises, selDayLogsMap);
-  const programComplete = program.weeks.every((w) => w.days.every((d) => isDayFullyDone(w, d)));
+  const selDayStatus = dayStatus(selDay, selDayLogsMap, !!skips[selDayKey]);
+  const programComplete = program.weeks.every((w) => w.days.every((d) => {
+    const s = statusOf(w, d);
+    return s === 'done' || s === 'skipped';
+  }));
 
   const weeksStrip = program.weeks.map((w, i) => ({
     key: w.key,
@@ -286,65 +319,67 @@ export default function App() {
     pct: (timer.remaining / timer.total) * 100,
   };
 
-  const programTable = selExercises.map((e) => ({
-    name: e.name,
-    rest: mmss(e.rest),
-    varies: new Set(e.sets.map((x) => x.load + '/' + x.rir)).size > 1,
-    rows: e.sets.map((x, k) => ({ no: k + 1, reps: String(x.reps), load: loadTxt(x.load), rir: String(x.rir) })),
-  }));
+  function buildProgramTable(exercises) {
+    return exercises.map((e) => ({
+      name: e.name,
+      rest: mmss(e.rest),
+      varies: new Set(e.sets.map((x) => x.load + '/' + x.rir)).size > 1,
+      rows: e.sets.map((x, k) => ({ no: k + 1, reps: String(x.reps), load: loadTxt(x.load), rir: String(x.rir) })),
+    }));
+  }
 
   const dayCounts = program.weeks.map((w) => w.days.length);
   const exCounts = program.weeks.flatMap((w) => w.days.map((d) => d.exercises.length));
   const programSummary = program.weeks.length + ' WEEKS · ' + range(dayCounts) + ' DAYS / WEEK · ' + range(exCounts) + ' EXERCISES / DAY';
 
-  const trainingDays = selWeek.days.map((d, i) => ({
+  const trainingDays = selWeek.days.map((d) => ({
     key: d.key,
     label: d.label,
     summary: d.exercises.length + ' exercises · ' + d.exercises.reduce((a, e) => a + e.sets.length, 0) + ' sets',
-    isSelected: i === safeDayIdx,
-    onClick: () => selectDay(i),
+    programTable: buildProgramTable(d.exercises),
   }));
 
-  let liveTarget = 0;
-  let liveActual = 0;
-  const liveLines = [];
-  liveExercises.forEach((e, i) => {
-    const lg = logsOf(liveDayKey, i);
-    if (!Object.keys(lg).length) return;
-    let tgt = 0;
-    let act = 0;
-    let sh = false;
-    e.sets.forEach((x, k) => {
-      const l = lg[k + 1];
-      if (!l) return;
-      tgt += x.reps;
-      act += l.reps;
-      if (l.reps < x.reps) sh = true;
+  function computeDayTotals(week, day) {
+    const dk = dayKeyOf(week, day);
+    let target = 0;
+    let actual = 0;
+    day.exercises.forEach((e, i) => {
+      const lg = logsOf(dk, i);
+      e.sets.forEach((x, k) => {
+        const l = lg[k + 1];
+        if (!l) return;
+        target += x.reps;
+        actual += l.reps;
+      });
     });
-    liveTarget += tgt;
-    liveActual += act;
-    liveLines.push({
-      name: e.name,
-      target: e.sets.map((x) => x.reps).join('/') + ' @ ' + (e.sets[0].load == null ? 'BW' : range([...new Set(e.sets.map((x) => x.load))])),
-      actual: e.sets.map((x, k) => (lg[k + 1] ? lg[k + 1].reps : '—')).join('/'),
-      short: sh,
-    });
-  });
-  const dayTarget = liveExercises.reduce((a, e) => a + e.sets.reduce((b, x) => b + x.reps, 0), 0);
-  const history = [
-    {
-      label: liveWeek.label + ' · DAY ' + (liveLoc.dayIdx + 1) + ' — ' + liveDay.label,
-      date: 'IN PROGRESS',
-      target: liveTarget,
-      actual: liveActual,
-      planned: dayTarget + ' PLANNED TODAY',
-      short: liveActual < liveTarget,
-      delta: '−' + (liveTarget - liveActual) + ' on sets logged',
-      open: true,
-      lines: liveLines,
-    },
-    ...PAST_HISTORY,
-  ];
+    return { target, actual };
+  }
+
+  const STATUS_LABEL = { done: 'DONE', partial: 'PARTIAL', skipped: 'SKIPPED' };
+  const STATUS_COLOR = { done: 'var(--ok)', partial: 'var(--warn)', skipped: 'var(--acL)' };
+
+  const historyWeeks = [];
+  for (let wi = program.weeks.length - 1; wi >= 0; wi--) {
+    const week = program.weeks[wi];
+    const entries = [];
+    for (let di = week.days.length - 1; di >= 0; di--) {
+      const day = week.days[di];
+      const status = statusOf(week, day);
+      if (status === 'pending') continue;
+      const { target, actual } = computeDayTotals(week, day);
+      const diff = actual - target;
+      entries.push({
+        label: week.label + ' · DAY ' + (di + 1) + ' — ' + day.label,
+        date: STATUS_LABEL[status],
+        dotColor: STATUS_COLOR[status],
+        target,
+        actual,
+        short: diff < 0,
+        delta: diff === 0 ? '0' : diff > 0 ? '+' + diff : '−' + Math.abs(diff),
+      });
+    }
+    if (entries.length) historyWeeks.push({ key: week.key, label: week.label, entries });
+  }
 
   const goToday = () => setScreen('today');
   const goProgram = () => setScreen('program');
@@ -364,6 +399,8 @@ export default function App() {
             weeksStrip={weeksStrip}
             daysStrip={daysStrip}
             programComplete={programComplete}
+            isSkipped={selDayStatus === 'skipped'}
+            onToggleSkip={() => toggleSkip(selDayKey)}
             goProgram={goProgram}
             goHistory={goHistory}
           />
@@ -387,11 +424,9 @@ export default function App() {
         )}
         {screen === 'program' && (
           <ProgramScreen
-            programTable={programTable}
             programSummary={programSummary}
             weeksStrip={weeksStrip}
             trainingDays={trainingDays}
-            weekTargetsLabel={selWeek.label + ' TARGETS — PER SET'}
             onImportFile={importProgramFile}
             importError={importError}
             goToday={goToday}
@@ -399,7 +434,7 @@ export default function App() {
           />
         )}
         {screen === 'history' && (
-          <HistoryScreen progression={PROGRESSION} history={history} goToday={goToday} goProgram={goProgram} />
+          <HistoryScreen historyWeeks={historyWeeks} pointerWeekKey={liveWeek.key} goToday={goToday} goProgram={goProgram} />
         )}
       </div>
     </div>
