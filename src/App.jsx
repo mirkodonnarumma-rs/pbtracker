@@ -82,7 +82,6 @@ export default function App() {
   const [selectedDayIdx, setSelectedDayIdx] = useState(() => liveLoc.dayIdx);
   const [activeIdx, setActiveIdx] = useState(() => firstOpenIdxIn(liveExercises, liveDayLogs));
   const [drafts, setDrafts] = useState({});
-  const [rirOpen, setRirOpen] = useState(null);
   const [timer, setTimer] = useState({ status: 'idle', remaining: liveExercises[activeIdx].rest, total: liveExercises[activeIdx].rest });
 
   useEffect(() => {
@@ -164,7 +163,6 @@ export default function App() {
     const rest = restOf(i);
     setScreen('active');
     setActiveIdx(i);
-    setRirOpen(null);
     setTimer({ status: 'idle', remaining: rest, total: rest });
   }
 
@@ -195,7 +193,6 @@ export default function App() {
         setLogs({});
         setSkips({});
         setDrafts({});
-        setRirOpen(null);
         setActiveIdx(0);
         setSelectedWeekIdx(0);
         setSelectedDayIdx(0);
@@ -276,7 +273,6 @@ export default function App() {
     const nextNo = Object.keys(logsOf(selDayKey, safeActiveIdx)).length + 1;
     const actual = draftFor(safeActiveIdx, no);
     const short = !!lg && actual < t.reps;
-    const open = rirOpen === safeActiveIdx + '-' + no;
     const rir = lg ? lg.rir : undefined;
     return {
       no,
@@ -287,7 +283,6 @@ export default function App() {
       isUpcoming: !lg && no !== nextNo,
       short,
       delta: '−' + (t.reps - actual),
-      rirOpen: open,
       rirLabel: rir == null ? 'RIR' : 'RIR ' + rir,
       rir,
     };
@@ -418,7 +413,6 @@ export default function App() {
             inc={(no) => adjust(safeActiveIdx, no, 1)}
             dec={(no) => adjust(safeActiveIdx, no, -1)}
             log={(no) => logSet(safeActiveIdx, no)}
-            toggleRir={(no) => setRirOpen(rirOpen === safeActiveIdx + '-' + no ? null : safeActiveIdx + '-' + no)}
             setRir={(no, v) => setRirValue(safeActiveIdx, no, v)}
           />
         )}

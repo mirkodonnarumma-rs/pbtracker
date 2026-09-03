@@ -8,39 +8,34 @@ const statValue = { fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize
 
 const stepBtn = { width: 58, height: 62, flex: 'none', border: '2px solid var(--ruleS)', background: 'transparent', color: 'var(--ink)', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 26, display: 'flex', alignItems: 'center', justifyContent: 'center' };
 
-function RirRow({ row, toggleRir, setRir }) {
+function RirRow({ row, setRir }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: row.isLogged ? 8 : 10 }}>
-      <button
-        onClick={toggleRir}
-        style={{ height: 46, minWidth: 60, padding: '0 12px', border: '2px solid var(--rule)', background: 'transparent', color: 'var(--mut)', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, letterSpacing: '.1em' }}
-      >
+      <div style={{ height: 46, minWidth: 60, padding: '0 12px', border: '2px solid var(--rule)', color: 'var(--mut)', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, letterSpacing: '.1em', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {row.rirLabel}
-      </button>
-      {row.rirOpen && (
-        <div style={{ display: 'flex', gap: 4, flex: 1 }}>
-          {[0, 1, 2, 3, 4].map((v) => (
-            <button
-              key={v}
-              onClick={() => setRir(v)}
-              style={{
-                flex: 1, height: 46, cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800,
-                fontSize: 15, fontVariantNumeric: 'tabular-nums',
-                border: '2px solid ' + (v === row.rir ? 'var(--ac)' : 'var(--rule)'),
-                background: v === row.rir ? 'var(--ac)' : 'transparent',
-                color: v === row.rir ? '#fff' : 'var(--mut)',
-              }}
-            >
-              {v}
-            </button>
-          ))}
-        </div>
-      )}
+      </div>
+      <div style={{ display: 'flex', gap: 4, flex: 1 }}>
+        {[0, 1, 2, 3, 4, 5, 6].map((v) => (
+          <button
+            key={v}
+            onClick={() => setRir(v)}
+            style={{
+              flex: 1, height: 46, cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800,
+              fontSize: 15, fontVariantNumeric: 'tabular-nums',
+              border: '2px solid ' + (v === row.rir ? 'var(--ac)' : 'var(--rule)'),
+              background: v === row.rir ? 'var(--ac)' : 'transparent',
+              color: v === row.rir ? '#fff' : 'var(--mut)',
+            }}
+          >
+            {v}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
-function SetRow({ row, inc, dec, log, toggleRir, setRir }) {
+function SetRow({ row, inc, dec, log, setRir }) {
   if (row.isActive) {
     return (
       <div style={{ borderBottom: '2px solid var(--ruleS)', background: 'var(--surf)', padding: '12px 16px 14px' }}>
@@ -57,7 +52,7 @@ function SetRow({ row, inc, dec, log, toggleRir, setRir }) {
           <button onClick={inc} style={stepBtn}>+</button>
           <button onClick={log} style={{ width: 92, height: 62, flex: 'none', border: 0, background: 'var(--ac)', color: '#fff', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15, letterSpacing: '.04em', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>LOG</button>
         </div>
-        <RirRow row={row} toggleRir={toggleRir} setRir={setRir} />
+        <RirRow row={row} setRir={setRir} />
       </div>
     );
   }
@@ -80,7 +75,7 @@ function SetRow({ row, inc, dec, log, toggleRir, setRir }) {
           </div>
           <button onClick={inc} style={{ width: 44, height: 44, flex: 'none', border: '2px solid var(--rule)', background: 'transparent', color: 'var(--mut)', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 20 }}>+</button>
         </div>
-        <RirRow row={row} toggleRir={toggleRir} setRir={setRir} />
+        <RirRow row={row} setRir={setRir} />
       </div>
     );
   }
@@ -97,7 +92,7 @@ function SetRow({ row, inc, dec, log, toggleRir, setRir }) {
 
 export default function ActiveScreen({
   ex, setRows, nextSetNo, timer, goToday, startRest, toggleRest, resetRest,
-  inc, dec, log, toggleRir, setRir,
+  inc, dec, log, setRir,
 }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
@@ -144,7 +139,6 @@ export default function ActiveScreen({
             inc={() => inc(row.no)}
             dec={() => dec(row.no)}
             log={() => log(row.no)}
-            toggleRir={() => toggleRir(row.no)}
             setRir={(v) => setRir(row.no, v)}
           />
         ))}
