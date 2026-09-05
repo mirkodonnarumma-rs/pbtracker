@@ -3,20 +3,43 @@ import { ChevronRightIcon } from '../icons';
 import TabBar from './TabBar';
 
 function HistoryEntry({ h }) {
+  const [open, setOpen] = useState(false);
+  const canExpand = h.isPartial && h.exercises && h.exercises.length > 0;
   return (
     <div style={{ borderBottom: '2px solid var(--rule)' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '13px 20px 8px' }}>
+      <div
+        onClick={canExpand ? () => setOpen((o) => !o) : undefined}
+        style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '13px 20px 8px', cursor: canExpand ? 'pointer' : 'default' }}
+      >
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {h.dotColor && <span style={{ width: 9, height: 9, borderRadius: '50%', background: h.dotColor, flex: 'none' }} />}
           <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15 }}>{h.label}</span>
         </span>
-        <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.1em', color: 'var(--mut)' }}>{h.date}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.1em', color: 'var(--mut)' }}>{h.date}</span>
+          {canExpand && (
+            <span style={{ display: 'flex', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }}>
+              <ChevronRightIcon stroke="rgba(243,242,242,.5)" />
+            </span>
+          )}
+        </span>
       </div>
-      <div style={{ display: 'flex', gap: 16, padding: '0 20px 14px', fontVariantNumeric: 'tabular-nums' }}>
-        <span style={{ fontSize: 12, color: 'var(--mut)' }}>TARGET {h.target} REPS</span>
-        <span style={{ fontSize: 12, fontWeight: 600 }}>ACTUAL {h.actual}</span>
-        {h.short && <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, color: 'var(--acL)' }}>{h.delta}</span>}
+      <div style={{ display: 'flex', gap: 6, padding: '0 20px 14px', fontVariantNumeric: 'tabular-nums' }}>
+        <span style={{ fontSize: 12, color: 'var(--mut)' }}>VOLUME</span>
+        <span style={{ fontSize: 12, fontWeight: 700, color: h.volumePct <= 50 ? 'var(--acL)' : 'var(--ok)' }}>{h.volumePct}%</span>
       </div>
+      {canExpand && open && (
+        <div style={{ padding: '0 20px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {h.exercises.map((ex) => (
+            <div key={ex.name} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 12 }}>
+              <span style={{ color: ex.isDone ? 'var(--ink)' : 'var(--mut)' }}>{ex.name}</span>
+              <span style={{ color: ex.isDone ? 'var(--ok)' : 'var(--acL)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', flex: 'none' }}>
+                {ex.setsLogged}/{ex.setsTotal} SETS · {ex.actual}/{ex.target} REPS
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -36,7 +59,7 @@ function WeekSection({ week, isOpen, onToggle }) {
           </span>
         </span>
       </button>
-      {isOpen && week.entries.map((h) => <HistoryEntry key={h.label} h={h} />)}
+      {isOpen && week.entries.map((h) => <HistoryEntry key={h.key} h={h} />)}
     </div>
   );
 }
@@ -61,7 +84,6 @@ export default function HistoryScreen({ historyWeeks, pointerWeekKey, goToday, g
         {historyWeeks.map((w) => (
           <WeekSection key={w.key} week={w} isOpen={expanded.has(w.key)} onToggle={() => toggle(w.key)} />
         ))}
-        <div style={{ padding: '14px 20px 28px', fontSize: 12, color: 'var(--mut)', textWrap: 'pretty' }}>Red marks a set that fell short of the PT target — usually the last sets of a session.</div>
       </div>
       <TabBar screen="history" goToday={goToday} goProgram={goProgram} goHistory={() => {}} />
     </div>

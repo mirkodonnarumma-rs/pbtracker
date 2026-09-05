@@ -336,20 +336,37 @@ export default function App() {
     programTable: buildProgramTable(d.exercises),
   }));
 
-  function computeDayTotals(week, day) {
+  function computeDayVolume(week, day) {
     const dk = dayKeyOf(week, day);
     let target = 0;
     let actual = 0;
     day.exercises.forEach((e, i) => {
       const lg = logsOf(dk, i);
       e.sets.forEach((x, k) => {
+        const load = x.load || 0;
+        target += x.reps * load;
         const l = lg[k + 1];
-        if (!l) return;
-        target += x.reps;
-        actual += l.reps;
+        if (l) actual += l.reps * load;
       });
     });
     return { target, actual };
+  }
+
+  function buildDayBreakdown(day, dayKey) {
+    return day.exercises.map((e, i) => {
+      const lg = logsOf(dayKey, i);
+      const setsLogged = Object.keys(lg).length;
+      const target = e.sets.reduce((a, x) => a + x.reps, 0);
+      const actual = Object.values(lg).reduce((a, x) => a + x.reps, 0);
+      return {
+        name: e.name,
+        isDone: setsLogged >= e.sets.length,
+        setsLogged,
+        setsTotal: e.sets.length,
+        target,
+        actual,
+      };
+    });
   }
 
   const STATUS_LABEL = { done: 'DONE', partial: 'PARTIAL', skipped: 'SKIPPED' };
@@ -361,18 +378,20 @@ export default function App() {
     const entries = [];
     for (let di = week.days.length - 1; di >= 0; di--) {
       const day = week.days[di];
+      const dk = dayKeyOf(week, day);
       const status = statusOf(week, day);
       if (status === 'pending') continue;
-      const { target, actual } = computeDayTotals(week, day);
-      const diff = actual - target;
+      const { target, actual } = computeDayVolume(week, day);
+      const volumePct = target === 0 ? 100 : Math.round((actual / target) * 100);
+      const isPartial = status === 'partial';
       entries.push({
-        label: week.label + ' · DAY ' + (di + 1) + ' — ' + day.label,
+        key: dk,
+        label: week.label + ' · DAY ' + (di + 1),
         date: STATUS_LABEL[status],
         dotColor: STATUS_COLOR[status],
-        target,
-        actual,
-        short: diff < 0,
-        delta: diff === 0 ? '0' : diff > 0 ? '+' + diff : '−' + Math.abs(diff),
+        volumePct,
+        isPartial,
+        exercises: isPartial ? buildDayBreakdown(day, dk) : null,
       });
     }
     if (entries.length) historyWeeks.push({ key: week.key, label: week.label, entries });
