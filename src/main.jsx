@@ -8,3 +8,9 @@ createRoot(document.getElementById('root')).render(
     <App />
   </StrictMode>,
 )
+
+// Offline support for the installed web app only — the Capacitor (Android) and
+// WKWebView (iOS) builds already ship their files locally.
+if (import.meta.env.PROD && location.protocol === 'https:' && !window.Capacitor && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js')
+}
