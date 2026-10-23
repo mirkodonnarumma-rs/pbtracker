@@ -1,0 +1,11 @@
+/.build
+/Packages
+/xtool
+xcuserdata/
+DerivedData/
+.swiftpm/configuration/registries.json
+.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
+.netrc
+
+# Copied from ../dist by build-web.sh
+/Sources/GymBro/web

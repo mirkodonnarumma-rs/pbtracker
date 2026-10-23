@@ -1,0 +1,4 @@
+version: 1
+bundleID: com.gymbro.powerbuilding
+iconPath: AppIcon.png
+infoPath: Info.plist
