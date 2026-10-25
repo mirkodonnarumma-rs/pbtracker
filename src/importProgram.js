@@ -48,7 +48,8 @@ const DEFAULT_REST = 90;
 /**
  * PT sheet shape (one row per exercise, not per set): a header row containing at least
  * "Esercizio | Serie | Reps" plus optionally "Carico…", "Rir", "Recupero", "Superset", "Note".
- * Weeks: a "Settimana N" cell in the header row starts week N; with none, everything lands in W1.
+ * Weeks: a "Settimana N" cell in the header row starts week N. With none anywhere, everything lands in W1
+ * and the program gets `repeat: true` — App appends a copy of W1 each time the last week is resolved.
  * Days: a "Giorno N" marker in the header's first column (or its "Giorno" column) starts/selects day N;
  * it can be repeated on every row or left blank on the day's following rows (merged-cell style).
  * Serie/Reps/Carico/Rir apply uniformly to every set; ranges ("6-8", "1-2") use the lower bound,
@@ -63,6 +64,7 @@ export async function parseProgramXlsx(arrayBuffer) {
   const weeks = [];
   const weekMap = new Map();
   let sawAnyExercise = false;
+  let sawWeekMarker = false;
 
   const getWeek = (wk) => {
     let week = weekMap.get(wk);
@@ -93,6 +95,7 @@ export async function parseProgramXlsx(arrayBuffer) {
         const giornoCellIdx = row.findIndex((c) => normLower(c) === 'giorno');
         dayMarkerCol = weekCellIdx >= 0 ? weekCellIdx : giornoCellIdx >= 0 ? giornoCellIdx : 0;
         const weekNo = weekCellIdx >= 0 ? firstNumber(row[weekCellIdx]) : null;
+        if (weekNo != null) sawWeekMarker = true;
         currentWeek = getWeek(weekNo != null ? 'W' + weekNo : 'W' + Math.max(1, weeks.length));
         currentDay = null;
         return;
@@ -145,5 +148,6 @@ export async function parseProgramXlsx(arrayBuffer) {
     throw new Error('Nessun esercizio riconosciuto: verifica che il foglio abbia una riga di intestazione con le colonne "Esercizio", "Serie" e "Reps" (e "Giorno N" nella prima colonna o nella colonna "Giorno").');
   }
 
-  return { weeks };
+  // No "Settimana N" anywhere: the sheet is a one-week template the app repeats indefinitely.
+  return sawWeekMarker ? { weeks } : { weeks, repeat: true };
 }

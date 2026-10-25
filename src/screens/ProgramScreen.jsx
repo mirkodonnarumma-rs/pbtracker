@@ -5,7 +5,7 @@ import TabBar from './TabBar';
 // codeCell — dormant with the PROGRAM CODE section below (see body).
 // const codeCell = { flex: 1, height: 52, border: '2px solid var(--ruleS)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 24 };
 const weekCell = (now) => ({
-  flex: 1, height: 30, cursor: 'pointer', display: 'flex', alignItems: 'center', paddingLeft: 5,
+  flex: '1 0 44px', height: 30, cursor: 'pointer', display: 'flex', alignItems: 'center', paddingLeft: 5,
   background: now ? 'var(--ac)' : 'var(--surf2)',
 });
 
@@ -125,7 +125,7 @@ export default function ProgramScreen({
 
         <div style={{ padding: '14px 20px 12px', borderBottom: '2px solid var(--rule)' }}>
           <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 22, letterSpacing: '-.02em' }}>{programSummary}</div>
-          <div style={{ display: 'flex', gap: 2, marginTop: 12 }}>
+          <div style={{ display: 'flex', gap: 2, marginTop: 12, overflowX: 'auto' }}>
             {weeksStrip.map((w) => (
               <div key={w.key} onClick={w.onClick} style={weekCell(w.isSelected)}>
                 <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 11, color: w.isSelected ? '#fff' : 'var(--mut)' }}>{w.label}</span>

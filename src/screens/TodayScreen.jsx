@@ -31,13 +31,13 @@ export default function TodayScreen({
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: 2, padding: '0 20px 10px' }}>
+      <div style={{ display: 'flex', gap: 2, padding: '0 20px 10px', overflowX: 'auto' }}>
         {weeksStrip.map((w) => (
           <div
             key={w.key}
             onClick={w.onClick}
             style={{
-              flex: 1, height: 38, cursor: 'pointer',
+              flex: '1 0 44px', height: 38, cursor: 'pointer',
               border: w.isSelected ? 'none' : '2px solid var(--rule)',
               background: w.isSelected ? 'var(--ac)' : 'transparent',
               display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingLeft: 5,

@@ -75,6 +75,23 @@ export default function App() {
     localStorage.setItem(SKIPS_STORAGE_KEY, JSON.stringify(skips));
   }, [skips]);
 
+  // Repeating (week-less) programs: once every day of the last week is done or skipped,
+  // append a fresh copy of the template week so training can continue indefinitely.
+  useEffect(() => {
+    if (!program.repeat) return;
+    const last = program.weeks[program.weeks.length - 1];
+    const resolved = last.days.every((d) => {
+      const dk = dayKeyOf(last, d);
+      const s = dayStatus(d, logs[dk] || {}, !!skips[dk]);
+      return s === 'done' || s === 'skipped';
+    });
+    if (!resolved) return;
+    const wk = 'W' + (program.weeks.length + 1);
+    const next = { ...program, weeks: [...program.weeks, { ...program.weeks[0], key: wk, label: wk }] };
+    localStorage.setItem(PROGRAM_STORAGE_KEY, JSON.stringify(next));
+    setProgram(next);
+  }, [program, logs, skips]);
+
   const liveLoc = firstUnresolvedLocation(program, logs, skips);
   const liveWeek = program.weeks[liveLoc.weekIdx];
   const liveDay = liveWeek.days[liveLoc.dayIdx];
