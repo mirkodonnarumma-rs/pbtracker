@@ -57,7 +57,9 @@ function DayAccordion({ day, isOpen, onToggle }) {
 
 export default function ProgramScreen({
   programSummary, weeksStrip, trainingDays,
-  onImportFile, importError, hasImportedProgram, goToday, goHistory,
+  onImportFile, importError, hasImportedProgram,
+  onExportFile, exportError,
+  goToday, goHistory,
 }) {
   const [expandedDays, setExpandedDays] = useState(() => new Set());
   const toggleDay = (key) => {
@@ -105,6 +107,19 @@ export default function ProgramScreen({
           </label>
           {importError && (
             <div style={{ marginTop: 8, fontSize: 12, color: '#ff563c', fontWeight: 600, textWrap: 'pretty' }}>{importError}</div>
+          )}
+          <button
+            onClick={onExportFile}
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, height: 52, width: '100%',
+              marginTop: 10, border: '2px solid var(--rule)', cursor: 'pointer', background: 'transparent',
+              fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, letterSpacing: '.08em', color: 'var(--acL)',
+            }}
+          >
+            EXPORT UPDATED XLSX
+          </button>
+          {exportError && (
+            <div style={{ marginTop: 8, fontSize: 12, color: '#ff563c', fontWeight: 600, textWrap: 'pretty' }}>{exportError}</div>
           )}
         </div>
 

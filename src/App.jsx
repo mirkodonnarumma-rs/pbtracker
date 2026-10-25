@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, dayStatus } from './exercises';
 import { parseProgramXlsx } from './importProgram';
+import { buildUpdatedWorkbook } from './exportProgram';
 import TodayScreen from './screens/TodayScreen';
 import ActiveScreen from './screens/ActiveScreen';
 import ProgramScreen from './screens/ProgramScreen';
@@ -62,6 +64,7 @@ export default function App() {
   const [logs, setLogs] = useState(() => loadStoredLogs() || (loadStoredProgram() ? {} : DEFAULT_LOGS));
   const [skips, setSkips] = useState(() => loadStoredSkips() || {});
   const [importError, setImportError] = useState(null);
+  const [exportError, setExportError] = useState(null);
   const [hasImportedProgram, setHasImportedProgram] = useState(() => !!loadStoredProgram());
 
   useEffect(() => {
@@ -206,6 +209,41 @@ export default function App() {
     };
     reader.onerror = () => setImportError('Impossibile leggere il file.');
     reader.readAsArrayBuffer(file);
+  }
+
+  function todayStamp() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  async function exportProgramFile() {
+    const filename = 'gymbro-programma-' + todayStamp() + '.xlsx';
+    try {
+      if (Capacitor.isNativePlatform()) {
+        const [{ Filesystem, Directory }, { Share }] = await Promise.all([
+          import('@capacitor/filesystem'),
+          import('@capacitor/share'),
+        ]);
+        const base64 = await buildUpdatedWorkbook(program, logs, skips, { type: 'base64' });
+        const written = await Filesystem.writeFile({ path: filename, data: base64, directory: Directory.Cache });
+        await Share.share({ title: filename, url: written.uri });
+      } else {
+        const arrayBuffer = await buildUpdatedWorkbook(program, logs, skips, { type: 'array' });
+        const blob = new Blob([arrayBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+      setExportError(null);
+    } catch (err) {
+      setExportError(err.message || 'Esportazione fallita.');
+    }
   }
 
   function buildDayRows(exercises, dayKey) {
@@ -443,6 +481,8 @@ export default function App() {
             onImportFile={importProgramFile}
             importError={importError}
             hasImportedProgram={hasImportedProgram}
+            onExportFile={exportProgramFile}
+            exportError={exportError}
             goToday={goToday}
             goHistory={goHistory}
           />
