@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, dayStatus } from './exercises';
 import { parseProgramXlsx } from './importProgram';
 import { buildUpdatedWorkbook } from './exportProgram';
+import { getItem, setItem } from './storage';
 import TodayScreen from './screens/TodayScreen';
 import ActiveScreen from './screens/ActiveScreen';
 import ProgramScreen from './screens/ProgramScreen';
@@ -14,7 +15,7 @@ const SKIPS_STORAGE_KEY = 'gymbro.skips';
 
 function loadStoredJson(key) {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = getItem(key);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -68,11 +69,11 @@ export default function App() {
   const [hasImportedProgram, setHasImportedProgram] = useState(() => !!loadStoredProgram());
 
   useEffect(() => {
-    localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(logs));
+    setItem(LOGS_STORAGE_KEY, JSON.stringify(logs));
   }, [logs]);
 
   useEffect(() => {
-    localStorage.setItem(SKIPS_STORAGE_KEY, JSON.stringify(skips));
+    setItem(SKIPS_STORAGE_KEY, JSON.stringify(skips));
   }, [skips]);
 
   // Repeating (week-less) programs: once every day of the last week is done or skipped,
@@ -88,7 +89,7 @@ export default function App() {
     if (!resolved) return;
     const wk = 'W' + (program.weeks.length + 1);
     const next = { ...program, weeks: [...program.weeks, { ...program.weeks[0], key: wk, label: wk }] };
-    localStorage.setItem(PROGRAM_STORAGE_KEY, JSON.stringify(next));
+    setItem(PROGRAM_STORAGE_KEY, JSON.stringify(next));
     setProgram(next);
   }, [program, logs, skips]);
 
@@ -209,7 +210,7 @@ export default function App() {
     reader.onload = async () => {
       try {
         const parsed = await parseProgramXlsx(reader.result);
-        localStorage.setItem(PROGRAM_STORAGE_KEY, JSON.stringify(parsed));
+        setItem(PROGRAM_STORAGE_KEY, JSON.stringify(parsed));
         setProgram(parsed);
         setHasImportedProgram(true);
         setLogs({});

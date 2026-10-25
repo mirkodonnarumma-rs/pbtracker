@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 /// Files are served through a custom `app://localhost` scheme rather than `file://`
 /// so the page has a stable origin: that keeps localStorage (program, logs, skips)
 /// persistent across launches and lets Vite's absolute `/assets/...` paths resolve.
+/// The app's data is additionally mirrored to a native JSON file via `NativeStore`
+/// (see src/storage.js), since iOS may evict a web view's localStorage.
 struct WebView: UIViewRepresentable {
     static let scheme = "app"
 
@@ -14,6 +16,9 @@ struct WebView: UIViewRepresentable {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         config.setURLSchemeHandler(BundleSchemeHandler(), forURLScheme: Self.scheme)
+        let store = NativeStore()
+        config.userContentController.addUserScript(store.snapshotScript)
+        config.userContentController.add(store, name: "gymbroStore")
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.isOpaque = false
@@ -63,4 +68,45 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
     }
 
     func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
+}
+
+/// Key/value store persisted as a JSON file in Application Support (see src/storage.js).
+/// Reads: the saved contents are injected at document start as `window.__gymbroNativeStore`.
+/// Writes: `window.webkit.messageHandlers.gymbroStore.postMessage({ key, value })`.
+/// The file is removed only when the app is deleted (reinstalling over it keeps it).
+final class NativeStore: NSObject, WKScriptMessageHandler {
+    private let fileURL: URL
+    private var store: [String: String]
+
+    override init() {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        fileURL = dir.appendingPathComponent("gymbro-store.json")
+        if let data = try? Data(contentsOf: fileURL),
+           let saved = try? JSONSerialization.jsonObject(with: data) as? [String: String] {
+            store = saved
+        } else {
+            store = [:]
+        }
+    }
+
+    var snapshotScript: WKUserScript {
+        let data = (try? JSONSerialization.data(withJSONObject: store)) ?? Data("{}".utf8)
+        let json = String(decoding: data, as: UTF8.self)
+        return WKUserScript(
+            source: "window.__gymbroNativeStore = \(json);",
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        )
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any],
+              let key = body["key"] as? String,
+              let value = body["value"] as? String else { return }
+        store[key] = value
+        if let data = try? JSONSerialization.data(withJSONObject: store) {
+            try? data.write(to: fileURL, options: .atomic)
+        }
+    }
 }
