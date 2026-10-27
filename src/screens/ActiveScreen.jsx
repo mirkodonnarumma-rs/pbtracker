@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BackIcon, ResetIcon } from '../icons';
 
 const statCell = (border) => ({
@@ -165,60 +165,12 @@ function ExerciseActions({ undoLastSet, resetExercise }) {
   );
 }
 
-// Swipe right (from anywhere, once the gesture is clearly horizontal) to go back: the screen follows
-// the finger and either slides out (past 1/4 of the width, or a quick flick) or snaps back.
-function useSwipeBack(onBack) {
-  const start = useRef(null);
-  const [dx, setDx] = useState(0);
-  const [animating, setAnimating] = useState(false);
-
-  const onTouchStart = (e) => {
-    if (animating || e.touches.length !== 1) return;
-    const t = e.touches[0];
-    start.current = { x: t.clientX, y: t.clientY, time: Date.now(), dir: null };
-  };
-  const onTouchMove = (e) => {
-    const s = start.current;
-    if (!s) return;
-    const t = e.touches[0];
-    const mx = t.clientX - s.x;
-    const my = t.clientY - s.y;
-    if (!s.dir) {
-      if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
-      s.dir = mx > 0 && Math.abs(mx) > Math.abs(my) * 1.5 ? 'back' : 'other';
-    }
-    if (s.dir === 'back') setDx(Math.max(0, mx));
-  };
-  const onTouchEnd = (e) => {
-    const s = start.current;
-    start.current = null;
-    if (!s || s.dir !== 'back') return;
-    const width = e.currentTarget.offsetWidth;
-    const mx = (e.changedTouches[0]?.clientX ?? s.x) - s.x;
-    const fast = mx > 40 && mx / Math.max(1, Date.now() - s.time) > 0.5;
-    setAnimating(true);
-    if (mx > width / 4 || fast) {
-      setDx(width);
-      setTimeout(onBack, 180);
-    } else {
-      setDx(0);
-      setTimeout(() => setAnimating(false), 180);
-    }
-  };
-
-  const style = dx || animating
-    ? { transform: `translateX(${dx}px)`, transition: animating ? 'transform .18s ease-out' : 'none' }
-    : null;
-  return { handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: onTouchEnd }, style };
-}
-
 export default function ActiveScreen({
   ex, setRows, nextSetNo, timer, goToday, startRest, toggleRest, resetRest,
   inc, dec, log, setRir, incLoad, decLoad, setLoad, hasLoggedSets, undoLastSet, resetExercise,
 }) {
-  const swipe = useSwipeBack(goToday);
   return (
-    <div {...swipe.handlers} style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, ...swipe.style }}>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', padding: '20px 14px 0' }}>
         <button onClick={goToday} style={{ width: 44, height: 44, flex: 'none', border: 0, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', padding: 0 }}>
           <BackIcon />

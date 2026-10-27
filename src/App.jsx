@@ -4,6 +4,7 @@ import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, day
 import { parseProgramXlsx, parseSheetHistory } from './importProgram';
 import { buildUpdatedWorkbook, isoToday } from './exportProgram';
 import { getItem, setItem } from './storage';
+import useSwipeNav from './useSwipeNav';
 import TodayScreen from './screens/TodayScreen';
 import ActiveScreen from './screens/ActiveScreen';
 import ProgramScreen from './screens/ProgramScreen';
@@ -114,6 +115,8 @@ function firstUnresolvedLocation(program, logs, skips) {
 
 export default function App() {
   const [screen, setScreen] = useState('today');
+  // Direction of the last swipe navigation, so the new screen slides in from the matching side.
+  const [enterDir, setEnterDir] = useState(null);
   const [program, setProgram] = useState(() => loadStoredProgram() || DEFAULT_PROGRAM);
   const [logs, setLogs] = useState(() => loadStoredLogs() || (loadStoredProgram() ? {} : DEFAULT_LOGS));
   const [skips, setSkips] = useState(() => loadStoredSkips() || {});
@@ -595,63 +598,86 @@ export default function App() {
   const goProgram = () => setScreen('program');
   const goHistory = () => setScreen('history');
 
+  // Swipe navigation: from an exercise, finger right → back to its day on Today; on the tabs, finger
+  // right → previous tab, left → next tab, wrapping around (Today ↔ Program ↔ History).
+  const TABS = ['today', 'program', 'history'];
+  function swipeTo(next, dir) {
+    setEnterDir(dir);
+    setScreen(next);
+  }
+  const tabIdx = TABS.indexOf(screen);
+  const swipe = useSwipeNav(screen === 'active'
+    ? { onSwipeRight: () => swipeTo('today', 'right') }
+    : {
+      onSwipeRight: () => swipeTo(TABS[(tabIdx + TABS.length - 1) % TABS.length], 'right'),
+      onSwipeLeft: () => swipeTo(TABS[(tabIdx + 1) % TABS.length], 'left'),
+    });
+
   return (
     <div className="app-shell">
       <div className="phone">
-        {screen === 'today' && (
-          <TodayScreen
-            todayRows={todayRows}
-            doneCount={doneCount}
-            totalCount={selExercises.length}
-            dayLabel={'DAY ' + (safeDayIdx + 1)}
-            weeksStrip={weeksStrip}
-            daysStrip={daysStrip}
-            programComplete={programComplete}
-            isSkipped={selDayStatus === 'skipped'}
-            onToggleSkip={() => toggleSkip(selDayKey)}
-            goProgram={goProgram}
-            goHistory={goHistory}
-          />
-        )}
-        {screen === 'active' && (
-          <ActiveScreen
-            ex={ex}
-            setRows={setRows}
-            nextSetNo={nextSetNo}
-            timer={timerView}
-            goToday={goToday}
-            startRest={() => setTimer((t) => ({ ...t, status: 'running' }))}
-            toggleRest={() => setTimer((t) => ({ ...t, status: t.status === 'running' ? 'paused' : 'running' }))}
-            resetRest={() => setTimer({ status: 'idle', remaining: restOf(safeActiveIdx), total: restOf(safeActiveIdx) })}
-            inc={(no) => adjust(safeActiveIdx, no, 1)}
-            dec={(no) => adjust(safeActiveIdx, no, -1)}
-            log={(no) => logSet(safeActiveIdx, no)}
-            setRir={(no, v) => setRirValue(safeActiveIdx, no, v)}
-            incLoad={(no) => adjustLoad(safeActiveIdx, no, 2.5)}
-            decLoad={(no) => adjustLoad(safeActiveIdx, no, -2.5)}
-            setLoad={(no, v) => setLoadValue(safeActiveIdx, no, v)}
-            hasLoggedSets={hasLoggedSets}
-            undoLastSet={() => undoLastSet(safeActiveIdx)}
-            resetExercise={() => resetExercise(safeActiveIdx)}
-          />
-        )}
-        {screen === 'program' && (
-          <ProgramScreen
-            programSummary={programSummary}
-            weeksStrip={weeksStrip}
-            trainingDays={trainingDays}
-            onImportFile={importProgramFile}
-            importError={importError}
-            hasImportedProgram={hasImportedProgram}
-            onExportFile={exportProgramFile}
-            exportError={exportError}
-            goToday={goToday}
-            goHistory={goHistory}
-          />
-        )}
-        {screen === 'history' && (
-          <HistoryScreen historyGroups={historyGroups} goToday={goToday} goProgram={goProgram} />
-        )}
+        <div
+          key={screen}
+          {...swipe.handlers}
+          onAnimationEnd={(e) => { if (e.target === e.currentTarget) setEnterDir(null); }}
+          className={enterDir ? 'screen-enter-' + enterDir : undefined}
+          style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, ...swipe.style }}
+        >
+          {screen === 'today' && (
+            <TodayScreen
+              todayRows={todayRows}
+              doneCount={doneCount}
+              totalCount={selExercises.length}
+              dayLabel={'DAY ' + (safeDayIdx + 1)}
+              weeksStrip={weeksStrip}
+              daysStrip={daysStrip}
+              programComplete={programComplete}
+              isSkipped={selDayStatus === 'skipped'}
+              onToggleSkip={() => toggleSkip(selDayKey)}
+              goProgram={goProgram}
+              goHistory={goHistory}
+            />
+          )}
+          {screen === 'active' && (
+            <ActiveScreen
+              ex={ex}
+              setRows={setRows}
+              nextSetNo={nextSetNo}
+              timer={timerView}
+              goToday={goToday}
+              startRest={() => setTimer((t) => ({ ...t, status: 'running' }))}
+              toggleRest={() => setTimer((t) => ({ ...t, status: t.status === 'running' ? 'paused' : 'running' }))}
+              resetRest={() => setTimer({ status: 'idle', remaining: restOf(safeActiveIdx), total: restOf(safeActiveIdx) })}
+              inc={(no) => adjust(safeActiveIdx, no, 1)}
+              dec={(no) => adjust(safeActiveIdx, no, -1)}
+              log={(no) => logSet(safeActiveIdx, no)}
+              setRir={(no, v) => setRirValue(safeActiveIdx, no, v)}
+              incLoad={(no) => adjustLoad(safeActiveIdx, no, 2.5)}
+              decLoad={(no) => adjustLoad(safeActiveIdx, no, -2.5)}
+              setLoad={(no, v) => setLoadValue(safeActiveIdx, no, v)}
+              hasLoggedSets={hasLoggedSets}
+              undoLastSet={() => undoLastSet(safeActiveIdx)}
+              resetExercise={() => resetExercise(safeActiveIdx)}
+            />
+          )}
+          {screen === 'program' && (
+            <ProgramScreen
+              programSummary={programSummary}
+              weeksStrip={weeksStrip}
+              trainingDays={trainingDays}
+              onImportFile={importProgramFile}
+              importError={importError}
+              hasImportedProgram={hasImportedProgram}
+              onExportFile={exportProgramFile}
+              exportError={exportError}
+              goToday={goToday}
+              goHistory={goHistory}
+            />
+          )}
+          {screen === 'history' && (
+            <HistoryScreen historyGroups={historyGroups} goToday={goToday} goProgram={goProgram} />
+          )}
+        </div>
       </div>
     </div>
   );

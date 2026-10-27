@@ -60,3 +60,9 @@ button {
   color: var(--ink);
   overflow-x: clip;
 }
+
+/* Screen entering after a swipe (see useSwipeNav): from the left when the finger moved right, and vice versa. */
+.screen-enter-right { animation: screenEnterFromLeft .2s ease-out; }
+.screen-enter-left { animation: screenEnterFromRight .2s ease-out; }
+@keyframes screenEnterFromLeft { from { transform: translateX(-30%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes screenEnterFromRight { from { transform: translateX(30%); opacity: 0; } to { transform: none; opacity: 1; } }
