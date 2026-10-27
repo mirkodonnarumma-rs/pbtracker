@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, dayStatus } from './exercises';
-import { parseProgramXlsx } from './importProgram';
+import { parseProgramXlsx, parseSheetHistory } from './importProgram';
 import { buildUpdatedWorkbook, isoToday } from './exportProgram';
 import { getItem, setItem } from './storage';
 import TodayScreen from './screens/TodayScreen';
@@ -15,6 +15,9 @@ const SKIPS_STORAGE_KEY = 'gymbro.skips';
 // The imported xlsx itself (base64) and its file name, so the export can write into its Log sheet.
 const SOURCE_XLSX_STORAGE_KEY = 'gymbro.sourceXlsx';
 const SOURCE_NAME_STORAGE_KEY = 'gymbro.sourceName';
+// Sessions already in the imported xlsx's Log sheet, shown in History (never re-exported).
+const SHEET_HISTORY_STORAGE_KEY = 'gymbro.sheetHistory';
+const MONTHS_IT = ['GENNAIO', 'FEBBRAIO', 'MARZO', 'APRILE', 'MAGGIO', 'GIUGNO', 'LUGLIO', 'AGOSTO', 'SETTEMBRE', 'OTTOBRE', 'NOVEMBRE', 'DICEMBRE'];
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 function bytesToBase64(bytes) {
@@ -114,6 +117,7 @@ export default function App() {
   const [program, setProgram] = useState(() => loadStoredProgram() || DEFAULT_PROGRAM);
   const [logs, setLogs] = useState(() => loadStoredLogs() || (loadStoredProgram() ? {} : DEFAULT_LOGS));
   const [skips, setSkips] = useState(() => loadStoredSkips() || {});
+  const [sheetHistory, setSheetHistory] = useState(() => loadStoredJson(SHEET_HISTORY_STORAGE_KEY) || []);
   const [importError, setImportError] = useState(null);
   const [exportError, setExportError] = useState(null);
   const [hasImportedProgram, setHasImportedProgram] = useState(() => !!loadStoredProgram());
@@ -326,6 +330,9 @@ export default function App() {
         const parsed = await parseProgramXlsx(reader.result);
         setItem(SOURCE_XLSX_STORAGE_KEY, bytesToBase64(new Uint8Array(reader.result)));
         setItem(SOURCE_NAME_STORAGE_KEY, file.name);
+        const sheetSessions = await parseSheetHistory(reader.result).catch(() => []);
+        setItem(SHEET_HISTORY_STORAGE_KEY, JSON.stringify(sheetSessions));
+        setSheetHistory(sheetSessions);
         setImportError(null);
         setExportError(null);
         // Re-importing the same program (e.g. the exported file) only refreshes the stored xlsx and
@@ -520,50 +527,69 @@ export default function App() {
     return { target, actual };
   }
 
-  function buildDayBreakdown(day, dayKey) {
-    return day.exercises.map((e, i) => {
-      const lg = logsOf(dayKey, i);
-      const setsLogged = Object.keys(lg).length;
-      const target = e.sets.reduce((a, x) => a + x.reps, 0);
-      const actual = Object.values(lg).reduce((a, x) => a + x.reps, 0);
-      return {
-        name: e.name,
-        isDone: setsLogged >= e.sets.length,
-        setsLogged,
-        setsTotal: e.sets.length,
-        target,
-        actual,
-      };
-    });
-  }
-
   const STATUS_LABEL = { done: 'DONE', partial: 'PARTIAL', skipped: 'SKIPPED' };
   const STATUS_COLOR = { done: 'var(--ok)', partial: 'var(--warn)', skipped: 'var(--acL)' };
 
-  const historyWeeks = [];
-  for (let wi = program.weeks.length - 1; wi >= 0; wi--) {
-    const week = program.weeks[wi];
-    const entries = [];
-    for (let di = week.days.length - 1; di >= 0; di--) {
-      const day = week.days[di];
-      const dk = dayKeyOf(week, day);
-      const status = statusOf(week, day);
-      if (status === 'pending') continue;
-      const { target, actual } = computeDayVolume(week, day);
-      const volumePct = target === 0 ? 100 : Math.round((actual / target) * 100);
-      const isPartial = status === 'partial';
-      entries.push({
-        key: dk,
-        label: week.label + ' · DAY ' + (di + 1),
-        date: STATUS_LABEL[status],
-        dotColor: STATUS_COLOR[status],
-        volumePct,
-        isPartial,
-        exercises: isPartial ? buildDayBreakdown(day, dk) : null,
-      });
+  // History: one session per non-pending app day plus each Log session of the imported xlsx (minus
+  // those the app also has, same date + day — e.g. after re-importing an exported file), newest
+  // first, grouped by month; app days without any dated set go last under "SENZA DATA".
+  const fmtSets = (sets) => sets.map((x) => (x.load ? x.load + '×' : '') + x.reps).join(' · ');
+  const sameLabel = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+  const sessions = [];
+  program.weeks.forEach((week, wi) => week.days.forEach((day, di) => {
+    const status = statusOf(week, day);
+    if (status === 'pending') return;
+    const dk = dayKeyOf(week, day);
+    const dayLogs = logs[dk] || {};
+    const dates = Object.values(dayLogs).flatMap((ex) => Object.values(ex).map((e) => e.date)).filter(Boolean).sort();
+    const { target, actual } = computeDayVolume(week, day);
+    sessions.push({
+      key: dk,
+      date: dates[dates.length - 1] || null,
+      order: wi * 1000 + di,
+      label: day.label.toUpperCase(),
+      sub: week.label,
+      status: STATUS_LABEL[status],
+      dotColor: STATUS_COLOR[status],
+      volumePct: target === 0 ? null : Math.round((actual / target) * 100),
+      exercises: day.exercises.map((e, i) => {
+        const lg = dayLogs[i] || {};
+        const sets = Object.keys(lg).map(Number).sort((x, y) => x - y)
+          .map((no) => ({ reps: lg[no].reps, load: lg[no].load !== undefined ? lg[no].load : e.sets[no - 1].load }));
+        return { name: e.name, detail: sets.length + '/' + e.sets.length + (sets.length ? ' · ' + fmtSets(sets) : ''), isDone: sets.length >= e.sets.length };
+      }),
+    });
+  }));
+  sheetHistory.forEach((h, idx) => {
+    if (sessions.some((x) => x.date === h.date && sameLabel(x.label, h.day))) return;
+    const planDay = program.weeks[0].days.find((d) => sameLabel(d.label, h.day));
+    const target = planDay ? planDay.exercises.reduce((a, e) => a + e.sets.reduce((b, x) => b + x.reps * (x.load || 0), 0), 0) : 0;
+    const actual = h.sets.reduce((a, x) => a + x.reps * (x.load || 0), 0);
+    const byExercise = new Map();
+    h.sets.forEach((x) => { if (!byExercise.has(x.exercise)) byExercise.set(x.exercise, []); byExercise.get(x.exercise).push(x); });
+    sessions.push({
+      key: 'xlsx-' + idx,
+      date: h.date,
+      order: -1,
+      label: (h.day || 'Sessione').toUpperCase(),
+      sub: 'XLSX',
+      status: null,
+      dotColor: 'var(--ok)',
+      volumePct: target === 0 ? null : Math.round((actual / target) * 100),
+      exercises: [...byExercise].map(([name, sets]) => ({ name, detail: sets.length + ' sets · ' + fmtSets(sets), isDone: true })),
+    });
+  });
+  sessions.sort((x, y) => (y.date || '').localeCompare(x.date || '') || y.order - x.order);
+  const historyGroups = [];
+  sessions.forEach((x) => {
+    const key = x.date ? x.date.slice(0, 7) : 'none';
+    let group = historyGroups.find((g) => g.key === key);
+    if (!group) {
+      group = { key, label: x.date ? MONTHS_IT[Number(x.date.slice(5, 7)) - 1] + ' ' + x.date.slice(0, 4) : 'SENZA DATA', entries: [] };
+      historyGroups.push(group);
     }
-    if (entries.length) historyWeeks.push({ key: week.key, label: week.label, entries });
-  }
+    group.entries.push({ ...x, date: x.date ? x.date.split('-').reverse().join('/') : x.status });
+  });
 
   const goToday = () => setScreen('today');
   const goProgram = () => setScreen('program');
@@ -624,7 +650,7 @@ export default function App() {
           />
         )}
         {screen === 'history' && (
-          <HistoryScreen historyWeeks={historyWeeks} pointerWeekKey={liveWeek.key} goToday={goToday} goProgram={goProgram} />
+          <HistoryScreen historyGroups={historyGroups} goToday={goToday} goProgram={goProgram} />
         )}
       </div>
     </div>

@@ -151,3 +151,55 @@ export async function parseProgramXlsx(arrayBuffer) {
   // No "Settimana N" anywhere: the sheet is a one-week template the app repeats indefinitely.
   return sawWeekMarker ? { weeks } : { weeks, repeat: true };
 }
+
+// Excel date serial (e.g. 46316) or "dd/mm/yyyy" text → "yyyy-mm-dd"; anything else → null.
+function cellDate(v) {
+  if (typeof v === 'number' && v > 0) {
+    return new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000).toISOString().slice(0, 10);
+  }
+  const m = norm(v).match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+  return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : null;
+}
+
+/**
+ * Reads the sets already recorded in the sheet's "Log" sheet (header row with "Data", "Giorno",
+ * "Esercizio", "Serie n°", "Carico…", "Reps", "RIR"), grouped into sessions by Data + Giorno:
+ * `[{ date: 'yyyy-mm-dd', day: 'Giorno 1', sets: [{ exercise, setNo, load, reps, rir }] }]`, oldest first.
+ * Rows without a date, exercise or numeric reps (unfilled template rows) are skipped. No Log → [].
+ */
+export async function parseSheetHistory(arrayBuffer) {
+  const XLSX = await import('xlsx');
+  const wb = XLSX.read(arrayBuffer, { type: 'array', cellFormula: false });
+  const name = wb.SheetNames.find((n) => normLower(n) === 'log');
+  if (!name) return [];
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '', raw: true });
+  const headerIdx = rows.findIndex((r) => r.some((c) => normLower(c) === 'data') && r.some((c) => normLower(c).startsWith('esercizio')));
+  if (headerIdx < 0) return [];
+
+  const keys = rows[headerIdx].map(normLower);
+  const col = (n) => {
+    const exact = keys.indexOf(n);
+    return exact >= 0 ? exact : keys.findIndex((k) => k.startsWith(n));
+  };
+  const c = { date: col('data'), day: col('giorno'), exercise: col('esercizio'), setNo: col('serie'), load: col('carico'), reps: col('reps'), rir: col('rir') };
+  const at = (row, k) => (c[k] >= 0 ? row[c[k]] : '');
+
+  const sessions = new Map();
+  rows.slice(headerIdx + 1).forEach((row) => {
+    const date = cellDate(at(row, 'date'));
+    const exercise = norm(at(row, 'exercise'));
+    const reps = firstNumber(at(row, 'reps'));
+    if (!date || !exercise || reps == null) return;
+    const day = norm(at(row, 'day'));
+    const key = date + '|' + day;
+    if (!sessions.has(key)) sessions.set(key, { date, day, sets: [] });
+    sessions.get(key).sets.push({
+      exercise,
+      setNo: firstNumber(at(row, 'setNo')),
+      load: firstNumber(at(row, 'load')),
+      reps,
+      rir: firstNumber(at(row, 'rir')),
+    });
+  });
+  return [...sessions.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
