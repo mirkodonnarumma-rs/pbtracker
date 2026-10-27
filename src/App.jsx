@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, dayStatus } from './exercises';
 import { parseProgramXlsx } from './importProgram';
-import { buildUpdatedWorkbook } from './exportProgram';
+import { buildUpdatedWorkbook, isoToday } from './exportProgram';
 import { getItem, setItem } from './storage';
 import TodayScreen from './screens/TodayScreen';
 import ActiveScreen from './screens/ActiveScreen';
@@ -12,6 +12,56 @@ import HistoryScreen from './screens/HistoryScreen';
 const PROGRAM_STORAGE_KEY = 'gymbro.program';
 const LOGS_STORAGE_KEY = 'gymbro.logs';
 const SKIPS_STORAGE_KEY = 'gymbro.skips';
+// The imported xlsx itself (base64) and its file name, so the export can write into its Log sheet.
+const SOURCE_XLSX_STORAGE_KEY = 'gymbro.sourceXlsx';
+const SOURCE_NAME_STORAGE_KEY = 'gymbro.sourceName';
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+function bytesToBase64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+function base64ToBytes(b64) {
+  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+}
+
+// Hands the file to the platform: iOS share sheet (xtool shell), Android share sheet (Capacitor),
+// Web Share with files (e.g. iOS Safari PWA), else a plain download.
+async function shareFile(bytes, filename) {
+  const iosShare = window.webkit?.messageHandlers?.gymbroShare;
+  if (iosShare) {
+    iosShare.postMessage({ name: filename, base64: bytesToBase64(bytes) });
+    return;
+  }
+  if (Capacitor.isNativePlatform()) {
+    const [{ Filesystem, Directory }, { Share }] = await Promise.all([
+      import('@capacitor/filesystem'),
+      import('@capacitor/share'),
+    ]);
+    const written = await Filesystem.writeFile({ path: filename, data: bytesToBase64(bytes), directory: Directory.Cache });
+    await Share.share({ title: filename, url: written.uri });
+    return;
+  }
+  const file = new File([bytes], filename, { type: XLSX_MIME });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: filename });
+    } catch (err) {
+      if (err.name !== 'AbortError') throw err;
+    }
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
 
 function loadStoredJson(key) {
   try {
@@ -166,7 +216,7 @@ export default function App() {
     const v = draftFor(i, no);
     setLogs((prev) => {
       const dayLogs = prev[selDayKey] || {};
-      return { ...prev, [selDayKey]: { ...dayLogs, [i]: { ...(dayLogs[i] || {}), [no]: { reps: v } } } };
+      return { ...prev, [selDayKey]: { ...dayLogs, [i]: { ...(dayLogs[i] || {}), [no]: { reps: v, date: isoToday() } } } };
     });
     const rest = restOf(i);
     setTimer({ status: 'suggest', remaining: rest, total: rest });
@@ -210,6 +260,15 @@ export default function App() {
     reader.onload = async () => {
       try {
         const parsed = await parseProgramXlsx(reader.result);
+        setItem(SOURCE_XLSX_STORAGE_KEY, bytesToBase64(new Uint8Array(reader.result)));
+        setItem(SOURCE_NAME_STORAGE_KEY, file.name);
+        setImportError(null);
+        setExportError(null);
+        // Re-importing the same program (e.g. the exported file) only refreshes the stored xlsx and
+        // keeps the logged sets; a different program starts from scratch.
+        const sameProgram = !!parsed.repeat === !!program.repeat
+          && JSON.stringify(parsed.weeks) === JSON.stringify(program.weeks.slice(0, parsed.weeks.length));
+        if (sameProgram && hasImportedProgram) return;
         setItem(PROGRAM_STORAGE_KEY, JSON.stringify(parsed));
         setProgram(parsed);
         setHasImportedProgram(true);
@@ -219,7 +278,6 @@ export default function App() {
         setActiveIdx(0);
         setSelectedWeekIdx(0);
         setSelectedDayIdx(0);
-        setImportError(null);
         setScreen('program');
       } catch (err) {
         setImportError(err.message || 'Import fallito.');
@@ -229,35 +287,20 @@ export default function App() {
     reader.readAsArrayBuffer(file);
   }
 
-  function todayStamp() {
-    const d = new Date();
-    const p = (n) => String(n).padStart(2, '0');
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-  }
-
   async function exportProgramFile() {
-    const filename = 'gymbro-programma-' + todayStamp() + '.xlsx';
+    const source = getItem(SOURCE_XLSX_STORAGE_KEY);
+    if (!source) {
+      setExportError('Reimporta il file xlsx del programma per abilitare l\'export (i set già registrati vengono mantenuti).');
+      return;
+    }
     try {
-      if (Capacitor.isNativePlatform()) {
-        const [{ Filesystem, Directory }, { Share }] = await Promise.all([
-          import('@capacitor/filesystem'),
-          import('@capacitor/share'),
-        ]);
-        const base64 = await buildUpdatedWorkbook(program, logs, skips, { type: 'base64' });
-        const written = await Filesystem.writeFile({ path: filename, data: base64, directory: Directory.Cache });
-        await Share.share({ title: filename, url: written.uri });
-      } else {
-        const arrayBuffer = await buildUpdatedWorkbook(program, logs, skips, { type: 'array' });
-        const blob = new Blob([arrayBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+      const { bytes, rows } = await buildUpdatedWorkbook(base64ToBytes(source), program, logs, skips);
+      if (rows === 0) {
+        setExportError('Nessun giorno completato da scrivere nel Log.');
+        return;
       }
+      const base = (getItem(SOURCE_NAME_STORAGE_KEY) || 'scheda.xlsx').replace(/\.xlsx$/i, '').replace(/ - aggiornato \d{4}-\d{2}-\d{2}$/, '');
+      await shareFile(bytes, base + ' - aggiornato ' + isoToday() + '.xlsx');
       setExportError(null);
     } catch (err) {
       setExportError(err.message || 'Esportazione fallita.');

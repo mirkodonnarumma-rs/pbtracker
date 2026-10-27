@@ -19,8 +19,11 @@ struct WebView: UIViewRepresentable {
         let store = NativeStore()
         config.userContentController.addUserScript(store.snapshotScript)
         config.userContentController.add(store, name: "gymbroStore")
+        let share = ShareHandler()
+        config.userContentController.add(share, name: "gymbroShare")
 
         let webView = WKWebView(frame: .zero, configuration: config)
+        share.webView = webView
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
@@ -108,5 +111,31 @@ final class NativeStore: NSObject, WKScriptMessageHandler {
         if let data = try? JSONSerialization.data(withJSONObject: store) {
             try? data.write(to: fileURL, options: .atomic)
         }
+    }
+}
+
+/// Presents the iOS share sheet for a file built by the web app (the exported xlsx), since a
+/// WKWebView ignores `<a download>` links.
+/// Called as `window.webkit.messageHandlers.gymbroShare.postMessage({ name, base64 })`.
+final class ShareHandler: NSObject, WKScriptMessageHandler {
+    weak var webView: WKWebView?
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any],
+              let name = body["name"] as? String,
+              let base64 = body["base64"] as? String,
+              let data = Data(base64Encoded: base64),
+              let webView,
+              var presenter = webView.window?.rootViewController else { return }
+
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent((name as NSString).lastPathComponent)
+        guard (try? data.write(to: fileURL, options: .atomic)) != nil else { return }
+
+        while let presented = presenter.presentedViewController { presenter = presented }
+        let sheet = UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = webView
+        sheet.popoverPresentationController?.sourceRect = CGRect(x: webView.bounds.midX, y: webView.bounds.midY, width: 0, height: 0)
+        presenter.present(sheet, animated: true)
     }
 }
