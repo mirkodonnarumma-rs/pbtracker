@@ -175,7 +175,11 @@ export default function App() {
     return () => clearInterval(t);
   }, []);
 
+  // Auto-advance: when the day being followed gets completed, select the next unresolved day — in the
+  // same week or the first day of the next one (e.g. a repeating program's freshly appended week).
+  // The day is usually completed from the exercise screen, so the jump waits until leaving it.
   const prevLiveLocRef = useRef(liveLoc);
+  const pendingFollowRef = useRef(null);
   useEffect(() => {
     const prev = prevLiveLocRef.current;
     if (prev.weekIdx !== liveLoc.weekIdx || prev.dayIdx !== liveLoc.dayIdx) {
@@ -183,11 +187,16 @@ export default function App() {
       const prevDay = prevWeek.days[prev.dayIdx];
       const resolvedBySkip = !!skips[dayKeyOf(prevWeek, prevDay)];
       const wasFollowingLive = selectedWeekIdx === prev.weekIdx && selectedDayIdx === prev.dayIdx;
-      if (screen !== 'active' && wasFollowingLive && liveLoc.weekIdx === prev.weekIdx && !resolvedBySkip) {
-        setSelectedDayIdx(liveLoc.dayIdx);
-      }
+      const forward = liveLoc.weekIdx === prev.weekIdx ? liveLoc.dayIdx > prev.dayIdx : liveLoc.weekIdx === prev.weekIdx + 1;
+      pendingFollowRef.current = wasFollowingLive && forward && !resolvedBySkip ? { ...liveLoc } : null;
     }
     prevLiveLocRef.current = liveLoc;
+    const target = pendingFollowRef.current;
+    if (target && screen !== 'active') {
+      pendingFollowRef.current = null;
+      setSelectedWeekIdx(target.weekIdx);
+      setSelectedDayIdx(target.dayIdx);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- liveLoc is a fresh object every render; track its primitives instead
   }, [liveLoc.weekIdx, liveLoc.dayIdx, selectedWeekIdx, selectedDayIdx, screen, program, skips]);
 
