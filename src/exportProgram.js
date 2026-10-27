@@ -39,8 +39,8 @@ function excelSerial(iso) {
   return (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000;
 }
 
-// One entry per logged set of every 'done' day, in week/day order. Load is the planned one (the app
-// logs reps/RIR only); a blank planned load stays blank. Sets logged before dates were recorded fall
+// One entry per logged set of every 'done' day, in week/day order. Load is the one logged with the
+// set, else (sets logged before loads were editable) the planned one; no load stays blank. Sets logged before dates were recorded fall
 // back to the latest date seen in the same day, else today.
 export function buildLogEntries(program, logs, skips) {
   const out = [];
@@ -61,7 +61,7 @@ export function buildLogEntries(program, logs, skips) {
             day: day.label,
             exercise: ex.name,
             setNo: s + 1,
-            load: target.load ?? '',
+            load: (entry.load !== undefined ? entry.load : target.load) ?? '',
             reps: entry.reps,
             rir: entry.rir ?? '-',
             note: '',

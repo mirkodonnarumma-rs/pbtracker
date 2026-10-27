@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { BackIcon, ResetIcon } from '../icons';
 
 const statCell = (border) => ({
@@ -7,6 +8,47 @@ const statLabel = { fontSize: 9, fontWeight: 600, letterSpacing: '.16em', color:
 const statValue = { fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 22, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 };
 
 const stepBtn = { width: 58, height: 62, flex: 'none', border: '2px solid var(--ruleS)', background: 'transparent', color: 'var(--ink)', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 26, display: 'flex', alignItems: 'center', justifyContent: 'center' };
+
+// Load in kg, typed directly (decimal keypad); commits on blur/Enter. Blank means no load.
+function KgInput({ value, onCommit, style }) {
+  return (
+    <input
+      key={String(value)}
+      type="text"
+      inputMode="decimal"
+      defaultValue={value == null ? '' : String(value)}
+      placeholder="—"
+      onFocus={(e) => e.target.select()}
+      onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }}
+      onBlur={(e) => {
+        const txt = e.target.value.trim().replace(',', '.');
+        const v = txt === '' ? null : Number(txt);
+        if (Number.isNaN(v)) { e.target.value = value == null ? '' : String(value); return; }
+        if (v !== value) onCommit(v);
+      }}
+      style={{
+        minWidth: 0, border: 0, outline: 'none', background: 'transparent', color: 'var(--ink)', textAlign: 'center',
+        fontFamily: 'var(--font-heading)', fontWeight: 800, fontVariantNumeric: 'tabular-nums', padding: 0, ...style,
+      }}
+    />
+  );
+}
+
+const loadStepBtn = { ...stepBtn, height: 48, fontSize: 22 };
+
+function LoadRow({ row, incLoad, decLoad, setLoad }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'stretch', gap: 8, marginBottom: 8 }}>
+      <button onClick={decLoad} style={loadStepBtn}>−</button>
+      <div style={{ flex: 1, height: 48, border: '2px solid ' + (row.loadChanged ? 'var(--acD)' : 'var(--rule)'), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+        <KgInput value={row.load} onCommit={setLoad} style={{ width: 96, fontSize: 28, lineHeight: 1 }} />
+        <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>KG</span>
+      </div>
+      <button onClick={incLoad} style={loadStepBtn}>+</button>
+      <div style={{ width: 92, flex: 'none' }} />
+    </div>
+  );
+}
 
 function RirRow({ row, setRir }) {
   return (
@@ -35,7 +77,7 @@ function RirRow({ row, setRir }) {
   );
 }
 
-function SetRow({ row, inc, dec, log, setRir }) {
+function SetRow({ row, inc, dec, log, setRir, incLoad, decLoad, setLoad }) {
   if (row.isActive) {
     return (
       <div style={{ borderBottom: '2px solid var(--ruleS)', background: 'var(--surf)', padding: '12px 16px 14px' }}>
@@ -43,6 +85,7 @@ function SetRow({ row, inc, dec, log, setRir }) {
           <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, letterSpacing: '.14em', color: 'var(--acL)' }}>SET {row.no} · NOW</span>
           <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.04em', color: 'var(--mut)', fontVariantNumeric: 'tabular-nums' }}>TARGET {row.targetText}</span>
         </div>
+        <LoadRow row={row} incLoad={incLoad} decLoad={decLoad} setLoad={setLoad} />
         <div style={{ display: 'flex', alignItems: 'stretch', gap: 8 }}>
           <button onClick={dec} style={stepBtn}>−</button>
           <div style={{ flex: 1, height: 62, border: '2px solid var(--rule)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
@@ -61,7 +104,13 @@ function SetRow({ row, inc, dec, log, setRir }) {
       <div style={{ borderBottom: '2px solid var(--rule)', padding: '11px 16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>SET {row.no} · LOGGED</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>
+              <span>SET {row.no} · LOGGED ·</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 24, padding: '0 6px', border: '2px solid ' + (row.loadChanged ? 'var(--acD)' : 'var(--rule)') }}>
+                <KgInput value={row.load} onCommit={setLoad} style={{ width: 48, fontSize: 16 }} />
+                <span>KG</span>
+              </span>
+            </div>
             <div style={{ fontSize: 12, color: 'var(--mut)', fontVariantNumeric: 'tabular-nums', letterSpacing: '.03em', marginTop: 2, whiteSpace: 'nowrap' }}>TARGET {row.targetText}</div>
           </div>
           {row.short && (
@@ -90,9 +139,35 @@ function SetRow({ row, inc, dec, log, setRir }) {
   );
 }
 
+// Undo the last logged set (one tap) or wipe every set of this exercise (tap twice within 3s).
+function ExerciseActions({ undoLastSet, resetExercise }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 3000);
+    return () => clearTimeout(t);
+  }, [armed]);
+
+  const btn = {
+    flex: 1, height: 48, cursor: 'pointer', background: 'transparent', border: '2px solid var(--rule)', color: 'var(--mut)',
+    fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, letterSpacing: '.08em',
+  };
+  return (
+    <div style={{ display: 'flex', gap: 8, padding: '14px 16px 18px' }}>
+      <button onClick={undoLastSet} style={btn}>UNDO LAST SET</button>
+      <button
+        onClick={() => { if (armed) { setArmed(false); resetExercise(); } else setArmed(true); }}
+        style={armed ? { ...btn, background: '#ff563c', borderColor: '#ff563c', color: '#fff' } : btn}
+      >
+        {armed ? 'TAP AGAIN TO RESET' : 'RESET EXERCISE'}
+      </button>
+    </div>
+  );
+}
+
 export default function ActiveScreen({
   ex, setRows, nextSetNo, timer, goToday, startRest, toggleRest, resetRest,
-  inc, dec, log, setRir,
+  inc, dec, log, setRir, incLoad, decLoad, setLoad, hasLoggedSets, undoLastSet, resetExercise,
 }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
@@ -143,8 +218,12 @@ export default function ActiveScreen({
             dec={() => dec(row.no)}
             log={() => log(row.no)}
             setRir={(v) => setRir(row.no, v)}
+            incLoad={() => incLoad(row.no)}
+            decLoad={() => decLoad(row.no)}
+            setLoad={(v) => setLoad(row.no, v)}
           />
         ))}
+        {hasLoggedSets && <ExerciseActions key={ex.name} undoLastSet={undoLastSet} resetExercise={resetExercise} />}
       </div>
 
       <div style={{ borderTop: '2px solid var(--ruleS)', background: 'var(--bg)' }}>

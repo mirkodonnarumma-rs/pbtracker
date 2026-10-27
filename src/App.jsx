@@ -154,6 +154,7 @@ export default function App() {
   const [selectedDayIdx, setSelectedDayIdx] = useState(() => liveLoc.dayIdx);
   const [activeIdx, setActiveIdx] = useState(() => firstOpenIdxIn(liveExercises, liveDayLogs));
   const [drafts, setDrafts] = useState({});
+  const [loadDrafts, setLoadDrafts] = useState({});
   const [timer, setTimer] = useState({ status: 'idle', remaining: liveExercises[activeIdx].rest, total: liveExercises[activeIdx].rest });
 
   useEffect(() => {
@@ -199,6 +200,69 @@ export default function App() {
     if (lg) return lg.reps;
     return selExercises[i].sets[no - 1].reps;
   };
+  // Load (kg) of a set: draft, else the logged value, else — for a set not logged yet — the load of
+  // the latest logged set of the same exercise (a load change carries over), else the planned load.
+  // null means no load (bodyweight, or left blank in the sheet).
+  const loadFor = (i, no) => {
+    const k = i + '-' + no;
+    if (loadDrafts[k] !== undefined) return loadDrafts[k];
+    const exLogs = logsOf(selDayKey, i);
+    if (exLogs[no]) return exLogs[no].load !== undefined ? exLogs[no].load : selExercises[i].sets[no - 1].load;
+    const prevNo = Object.keys(exLogs).map(Number).filter((n) => n < no && exLogs[n].load !== undefined).sort((a, b) => b - a)[0];
+    return prevNo != null ? exLogs[prevNo].load : selExercises[i].sets[no - 1].load;
+  };
+
+  function setLoadValue(i, no, v) {
+    const load = v == null || Number.isNaN(v) ? null : Math.max(0, Math.round(v * 100) / 100);
+    setLoadDrafts((prev) => ({ ...prev, [i + '-' + no]: load }));
+    setLogs((prev) => {
+      const dayLogs = prev[selDayKey] || {};
+      const lg = (dayLogs[i] || {})[no];
+      if (!lg) return prev;
+      return { ...prev, [selDayKey]: { ...dayLogs, [i]: { ...dayLogs[i], [no]: { ...lg, load } } } };
+    });
+  }
+
+  function adjustLoad(i, no, d) {
+    setLoadValue(i, no, (loadFor(i, no) ?? 0) + d);
+  }
+
+  function clearDraftsOf(i, setNos) {
+    const drop = (prev) => {
+      const next = { ...prev };
+      for (const k of Object.keys(next)) {
+        const [ei, no] = k.split('-').map(Number);
+        if (ei === i && (!setNos || setNos.includes(no))) delete next[k];
+      }
+      return next;
+    };
+    setDrafts(drop);
+    setLoadDrafts(drop);
+  }
+
+  function undoLastSet(i) {
+    const nos = Object.keys(logsOf(selDayKey, i)).map(Number);
+    if (!nos.length) return;
+    const last = Math.max(...nos);
+    setLogs((prev) => {
+      const dayLogs = prev[selDayKey] || {};
+      const exLogs = { ...(dayLogs[i] || {}) };
+      delete exLogs[last];
+      return { ...prev, [selDayKey]: { ...dayLogs, [i]: exLogs } };
+    });
+    clearDraftsOf(i, [last]);
+    setTimer({ status: 'idle', remaining: restOf(i), total: restOf(i) });
+  }
+
+  function resetExercise(i) {
+    setLogs((prev) => {
+      const dayLogs = { ...(prev[selDayKey] || {}) };
+      delete dayLogs[i];
+      return { ...prev, [selDayKey]: dayLogs };
+    });
+    clearDraftsOf(i);
+    setTimer({ status: 'idle', remaining: restOf(i), total: restOf(i) });
+  }
 
   function adjust(i, no, d) {
     const k = i + '-' + no;
@@ -216,7 +280,7 @@ export default function App() {
     const v = draftFor(i, no);
     setLogs((prev) => {
       const dayLogs = prev[selDayKey] || {};
-      return { ...prev, [selDayKey]: { ...dayLogs, [i]: { ...(dayLogs[i] || {}), [no]: { reps: v, date: isoToday() } } } };
+      return { ...prev, [selDayKey]: { ...dayLogs, [i]: { ...(dayLogs[i] || {}), [no]: { reps: v, load: loadFor(i, no), date: isoToday() } } } };
     });
     const rest = restOf(i);
     setTimer({ status: 'suggest', remaining: rest, total: rest });
@@ -225,7 +289,7 @@ export default function App() {
   function setRirValue(i, no, v) {
     setLogs((prev) => {
       const dayLogs = prev[selDayKey] || {};
-      const lg = (dayLogs[i] || {})[no] || { reps: draftFor(i, no) };
+      const lg = (dayLogs[i] || {})[no] || { reps: draftFor(i, no), load: loadFor(i, no), date: isoToday() };
       const cur = lg.rir;
       return { ...prev, [selDayKey]: { ...dayLogs, [i]: { ...(dayLogs[i] || {}), [no]: { ...lg, rir: cur === v ? undefined : v } } } };
     });
@@ -275,6 +339,7 @@ export default function App() {
         setLogs({});
         setSkips({});
         setDrafts({});
+        setLoadDrafts({});
         setActiveIdx(0);
         setSelectedWeekIdx(0);
         setSelectedDayIdx(0);
@@ -375,8 +440,11 @@ export default function App() {
     const actual = draftFor(safeActiveIdx, no);
     const short = !!lg && actual < t.reps;
     const rir = lg ? lg.rir : undefined;
+    const load = loadFor(safeActiveIdx, no);
     return {
       no,
+      load,
+      loadChanged: load !== t.load,
       targetText: t.reps + ' × ' + loadTxt(t.load) + ' · RIR ' + t.rir,
       actual,
       isLogged: !!lg,
@@ -403,6 +471,7 @@ export default function App() {
     rirRange: range(rirsSet),
     isInProgress: safeActiveIdx === curIdxInSelDay,
   };
+  const hasLoggedSets = Object.keys(logsOf(selDayKey, safeActiveIdx)).length > 0;
   const nextSetNo = Math.min(Object.keys(logsOf(selDayKey, safeActiveIdx)).length + 1, activeEx.sets.length);
 
   const timerView = {
@@ -445,7 +514,7 @@ export default function App() {
         const load = x.load || 0;
         target += x.reps * load;
         const l = lg[k + 1];
-        if (l) actual += l.reps * load;
+        if (l) actual += l.reps * (l.load !== undefined ? l.load || 0 : load);
       });
     });
     return { target, actual };
@@ -532,6 +601,12 @@ export default function App() {
             dec={(no) => adjust(safeActiveIdx, no, -1)}
             log={(no) => logSet(safeActiveIdx, no)}
             setRir={(no, v) => setRirValue(safeActiveIdx, no, v)}
+            incLoad={(no) => adjustLoad(safeActiveIdx, no, 2.5)}
+            decLoad={(no) => adjustLoad(safeActiveIdx, no, -2.5)}
+            setLoad={(no, v) => setLoadValue(safeActiveIdx, no, v)}
+            hasLoggedSets={hasLoggedSets}
+            undoLastSet={() => undoLastSet(safeActiveIdx)}
+            resetExercise={() => resetExercise(safeActiveIdx)}
           />
         )}
         {screen === 'program' && (
