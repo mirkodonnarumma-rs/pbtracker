@@ -320,7 +320,7 @@ export default function ActiveScreen({
             <button
               onClick={toggleSkip}
               style={{
-                width: '100%', height: 48, cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, letterSpacing: '.08em',
+                height: 36, padding: '0 14px', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 11, letterSpacing: '.08em',
                 border: '2px solid ' + (ex.isSkipped ? 'var(--acL)' : 'var(--rule)'),
                 background: ex.isSkipped ? 'var(--acL)' : 'transparent',
                 color: ex.isSkipped ? '#fff' : 'var(--mut)',
