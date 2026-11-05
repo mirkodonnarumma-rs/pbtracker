@@ -1,6 +1,6 @@
 # GymBro — Powerbuilding Tracker
 
-React + Vite web app, impacchettata con [Capacitor](https://capacitorjs.com) per Android e iOS. Nessun backend, stato tutto in-memory/localStorage nel client.
+React + Vite web app, impacchettata con [Capacitor](https://capacitorjs.com) per Android e con una shell SwiftUI ([xtool](https://github.com/xtool-org/xtool)) per iOS. Nessun backend, stato tutto in-memory/localStorage nel client.
 
 ## Sviluppo
 
@@ -92,24 +92,42 @@ Un `assembleRelease` senza keystore configurato produce un APK non firmato (non 
 
 ## Generare il pacchetto iOS
 
-La piattaforma iOS **non è ancora presente** in questo repo (solo `android/` esiste). Serve un Mac con Xcode installato — non è possibile buildare per iOS da Linux/Windows.
+`ios/` è una shell SwiftUI con `WKWebView` (non un progetto Capacitor) che si builda con [xtool](https://github.com/xtool-org/xtool), senza Mac.
 
-1. Aggiungi la dipendenza e la piattaforma (una tantum):
+### Prima volta
+
+1. Installa xtool seguendo la [guida Linux](https://github.com/xtool-org/xtool/blob/main/Documentation/xtool.docc/Installation-Linux.md). Tra i prerequisiti c'è `usbmuxd`, per parlare con l'iPhone (`usbmuxd --help` per controllare che ci sia).
+2. Configura l'ambiente e il login Apple (una tantum):
    ```bash
-   npm install @capacitor/ios
-   npx cap add ios
+   xtool setup
    ```
-   Questo crea la cartella `ios/`.
-2. Ad ogni modifica del codice web:
-   ```bash
-   npm run build
-   npx cap sync ios
-   ```
-3. Apri il progetto in Xcode:
-   ```bash
-   npx cap open ios
-   ```
-4. Da Xcode: seleziona un Team di firma (*Signing & Capabilities*), poi *Product → Archive* per generare un `.ipa` da distribuire (TestFlight / App Store) o *Product → Run* per testare su simulatore/device.
+
+### Build e installazione
+
+Con iPhone collegato via USB e sbloccato:
+
+```bash
+npm install
+ios/build-web.sh     # builda il web e copia dist/ in ios/Sources/GymBro/web
+cd ios
+xtool dev            # compila, firma e installa sull'iPhone
+```
+
+`build-web.sh` va rilanciato a ogni modifica del codice web, altrimenti l'app resta con la versione precedente.
+
+Per ottenere solo il file `.ipa`, senza iPhone collegato (sempre da `ios/`):
+
+```bash
+xtool dev build --sign --ipa   # il percorso del file viene stampato alla fine
+xtool install <percorso>.ipa   # per installarlo quando colleghi l'iPhone
+```
+
+Senza `--sign` l'`.ipa` non è firmato.
+
+### Limiti
+
+- Con un Apple ID gratuito il certificato dura 7 giorni: poi va rifirmato e reinstallato con `xtool dev`.
+- Il suono di fine recupero è solo dentro l'app: le notifiche a telefono bloccato esistono solo su Android.
 
 ## Stack
 
