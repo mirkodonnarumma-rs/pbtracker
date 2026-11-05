@@ -165,7 +165,8 @@ function cellDate(v) {
  * Reads the sets already recorded in the sheet's "Log" sheet (header row with "Data", "Giorno",
  * "Esercizio", "Serie n°", "Carico…", "Reps", "RIR"), grouped into sessions by Data + Giorno:
  * `[{ date: 'yyyy-mm-dd', day: 'Giorno 1', sets: [{ exercise, setNo, load, reps, rir }] }]`, oldest first.
- * Rows without a date, exercise or numeric reps (unfilled template rows) are skipped. No Log → [].
+ * Rows without a date, exercise or numeric reps (unfilled template rows, skipped exercises) and
+ * warm-up sets (Serie n° "A1", "A2"…, not working volume) are skipped. No Log → [].
  */
 export async function parseSheetHistory(arrayBuffer) {
   const XLSX = await import('xlsx');
@@ -189,7 +190,7 @@ export async function parseSheetHistory(arrayBuffer) {
     const date = cellDate(at(row, 'date'));
     const exercise = norm(at(row, 'exercise'));
     const reps = firstNumber(at(row, 'reps'));
-    if (!date || !exercise || reps == null) return;
+    if (!date || !exercise || reps == null || /^a\d/i.test(norm(at(row, 'setNo')))) return;
     const day = norm(at(row, 'day'));
     const key = date + '|' + day;
     if (!sessions.has(key)) sessions.set(key, { date, day, sets: [] });

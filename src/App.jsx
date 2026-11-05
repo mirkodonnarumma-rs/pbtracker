@@ -4,6 +4,7 @@ import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, day
 import { parseProgramXlsx, parseSheetHistory } from './importProgram';
 import { buildUpdatedWorkbook, isoToday } from './exportProgram';
 import { getItem, setItem } from './storage';
+import { primeRestSound, playRestSound } from './restSound';
 import useSwipeNav from './useSwipeNav';
 import TodayScreen from './screens/TodayScreen';
 import ActiveScreen from './screens/ActiveScreen';
@@ -13,6 +14,9 @@ import HistoryScreen from './screens/HistoryScreen';
 const PROGRAM_STORAGE_KEY = 'gymbro.program';
 const LOGS_STORAGE_KEY = 'gymbro.logs';
 const SKIPS_STORAGE_KEY = 'gymbro.skips';
+const EX_SKIPS_STORAGE_KEY = 'gymbro.exSkips';
+const NOTES_STORAGE_KEY = 'gymbro.notes';
+const WARMUPS_STORAGE_KEY = 'gymbro.warmups';
 // The imported xlsx itself (base64) and its file name, so the export can write into its Log sheet.
 const SOURCE_XLSX_STORAGE_KEY = 'gymbro.sourceXlsx';
 const SOURCE_NAME_STORAGE_KEY = 'gymbro.sourceName';
@@ -92,20 +96,20 @@ function dayKeyOf(week, day) {
   return week.key + '|' + day.key;
 }
 
-function firstOpenIdxIn(exercises, dayLogs) {
+function firstOpenIdxIn(exercises, dayLogs, skippedEx = {}) {
   for (let i = 0; i < exercises.length; i++) {
-    if (Object.keys(dayLogs[i] || {}).length < exercises[i].sets.length) return i;
+    if (!skippedEx[i] && Object.keys(dayLogs[i] || {}).length < exercises[i].sets.length) return i;
   }
   return 0;
 }
 
-function firstUnresolvedLocation(program, logs, skips) {
+function firstUnresolvedLocation(program, logs, skips, exSkips) {
   for (let wi = 0; wi < program.weeks.length; wi++) {
     const week = program.weeks[wi];
     for (let di = 0; di < week.days.length; di++) {
       const day = week.days[di];
       const dayKey = dayKeyOf(week, day);
-      const status = dayStatus(day, logs[dayKey] || {}, !!skips[dayKey]);
+      const status = dayStatus(day, logs[dayKey] || {}, !!skips[dayKey], exSkips[dayKey]);
       if (status === 'pending' || status === 'partial') return { weekIdx: wi, dayIdx: di };
     }
   }
@@ -115,11 +119,15 @@ function firstUnresolvedLocation(program, logs, skips) {
 
 export default function App() {
   const [screen, setScreen] = useState('today');
-  // Direction of the last swipe navigation, so the new screen slides in from the matching side.
-  const [enterDir, setEnterDir] = useState(null);
   const [program, setProgram] = useState(() => loadStoredProgram() || DEFAULT_PROGRAM);
   const [logs, setLogs] = useState(() => loadStoredLogs() || (loadStoredProgram() ? {} : DEFAULT_LOGS));
+  // skips[dayKey] = date of the "Skip day" tap (true on days skipped before dates were recorded).
   const [skips, setSkips] = useState(() => loadStoredSkips() || {});
+  // Per day, per exercise index: exSkips[dayKey][i] = skip date, notes[dayKey][i][setNo] = text,
+  // warmups[dayKey][i] = [{ load, reps, date }].
+  const [exSkips, setExSkips] = useState(() => loadStoredJson(EX_SKIPS_STORAGE_KEY) || {});
+  const [notes, setNotes] = useState(() => loadStoredJson(NOTES_STORAGE_KEY) || {});
+  const [warmups, setWarmups] = useState(() => loadStoredJson(WARMUPS_STORAGE_KEY) || {});
   const [sheetHistory, setSheetHistory] = useState(() => loadStoredJson(SHEET_HISTORY_STORAGE_KEY) || []);
   const [importError, setImportError] = useState(null);
   const [exportError, setExportError] = useState(null);
@@ -133,6 +141,18 @@ export default function App() {
     setItem(SKIPS_STORAGE_KEY, JSON.stringify(skips));
   }, [skips]);
 
+  useEffect(() => {
+    setItem(EX_SKIPS_STORAGE_KEY, JSON.stringify(exSkips));
+  }, [exSkips]);
+
+  useEffect(() => {
+    setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+  }, [notes]);
+
+  useEffect(() => {
+    setItem(WARMUPS_STORAGE_KEY, JSON.stringify(warmups));
+  }, [warmups]);
+
   // Repeating (week-less) programs: once every day of the last week is done or skipped,
   // append a fresh copy of the template week so training can continue indefinitely.
   useEffect(() => {
@@ -140,7 +160,7 @@ export default function App() {
     const last = program.weeks[program.weeks.length - 1];
     const resolved = last.days.every((d) => {
       const dk = dayKeyOf(last, d);
-      const s = dayStatus(d, logs[dk] || {}, !!skips[dk]);
+      const s = dayStatus(d, logs[dk] || {}, !!skips[dk], exSkips[dk]);
       return s === 'done' || s === 'skipped';
     });
     if (!resolved) return;
@@ -148,9 +168,9 @@ export default function App() {
     const next = { ...program, weeks: [...program.weeks, { ...program.weeks[0], key: wk, label: wk }] };
     setItem(PROGRAM_STORAGE_KEY, JSON.stringify(next));
     setProgram(next);
-  }, [program, logs, skips]);
+  }, [program, logs, skips, exSkips]);
 
-  const liveLoc = firstUnresolvedLocation(program, logs, skips);
+  const liveLoc = firstUnresolvedLocation(program, logs, skips, exSkips);
   const liveWeek = program.weeks[liveLoc.weekIdx];
   const liveDay = liveWeek.days[liveLoc.dayIdx];
   const liveDayKey = dayKeyOf(liveWeek, liveDay);
@@ -159,21 +179,37 @@ export default function App() {
 
   const [selectedWeekIdx, setSelectedWeekIdx] = useState(() => liveLoc.weekIdx);
   const [selectedDayIdx, setSelectedDayIdx] = useState(() => liveLoc.dayIdx);
-  const [activeIdx, setActiveIdx] = useState(() => firstOpenIdxIn(liveExercises, liveDayLogs));
+  const [activeIdx, setActiveIdx] = useState(() => firstOpenIdxIn(liveExercises, liveDayLogs, exSkips[liveDayKey]));
   const [drafts, setDrafts] = useState({});
   const [loadDrafts, setLoadDrafts] = useState({});
   const [timer, setTimer] = useState(() => ({ status: 'idle', remaining: liveExercises[activeIdx].rest, total: liveExercises[activeIdx].rest }));
 
   useEffect(() => {
+    // Counts against the end time, not ticks: timers are throttled while the app is in the background.
     const t = setInterval(() => {
       setTimer((prev) => {
         if (prev.status !== 'running') return prev;
-        const r = prev.remaining - 1;
+        const r = Math.ceil((prev.endsAt - Date.now()) / 1000);
+        if (r === prev.remaining) return prev;
         return { ...prev, remaining: Math.max(0, r), status: r <= 0 ? 'done' : 'running' };
       });
-    }, 1000);
+    }, 250);
     return () => clearInterval(t);
   }, []);
+
+  useEffect(() => {
+    if (timer.status === 'done') playRestSound();
+  }, [timer.status]);
+
+  function startRest() {
+    primeRestSound();
+    setTimer((t) => ({ ...t, status: 'running', endsAt: Date.now() + t.remaining * 1000 }));
+  }
+
+  function toggleRest() {
+    if (timer.status === 'running') setTimer((t) => ({ ...t, status: 'paused' }));
+    else startRest();
+  }
 
   // Auto-advance: when the day being followed gets completed, select the next unresolved day — in the
   // same week or the first day of the next one (e.g. a repeating program's freshly appended week).
@@ -276,6 +312,9 @@ export default function App() {
       delete dayLogs[i];
       return { ...prev, [selDayKey]: dayLogs };
     });
+    setExField(setExSkips, i, undefined);
+    setExField(setNotes, i, undefined);
+    setExField(setWarmups, i, undefined);
     clearDraftsOf(i);
     setTimer({ status: 'idle', remaining: restOf(i), total: restOf(i) });
   }
@@ -292,23 +331,57 @@ export default function App() {
     });
   }
 
-  function logSet(i, no) {
-    const v = draftFor(i, no);
-    setLogs((prev) => {
-      const dayLogs = prev[selDayKey] || {};
-      return { ...prev, [selDayKey]: { ...dayLogs, [i]: { ...(dayLogs[i] || {}), [no]: { reps: v, load: loadFor(i, no), date: isoToday() } } } };
-    });
-    const rest = restOf(i);
-    setTimer({ status: 'suggest', remaining: rest, total: rest });
-  }
-
+  // Tapping a RIR is what logs a set: on a set not logged yet it records it with that RIR and offers
+  // the rest timer; on a logged set it changes the RIR (same value again clears it).
   function setRirValue(i, no, v) {
+    const isNew = !logsOf(selDayKey, i)[no];
     setLogs((prev) => {
       const dayLogs = prev[selDayKey] || {};
       const lg = (dayLogs[i] || {})[no] || { reps: draftFor(i, no), load: loadFor(i, no), date: isoToday() };
       const cur = lg.rir;
       return { ...prev, [selDayKey]: { ...dayLogs, [i]: { ...(dayLogs[i] || {}), [no]: { ...lg, rir: cur === v ? undefined : v } } } };
     });
+    if (isNew) {
+      setExField(setExSkips, i, undefined);
+      setTimer({ status: 'suggest', remaining: restOf(i), total: restOf(i) });
+    }
+  }
+
+  // Sets (or, with undefined, removes) exercise i's entry in one of the per-day maps of the selected day.
+  function setExField(setter, i, value) {
+    setter((prev) => {
+      const day = { ...(prev[selDayKey] || {}) };
+      if (value === undefined) delete day[i]; else day[i] = value;
+      return { ...prev, [selDayKey]: day };
+    });
+  }
+
+  function toggleSkipExercise(i) {
+    const isSkipped = !!(exSkips[selDayKey] || {})[i];
+    setExField(setExSkips, i, isSkipped ? undefined : isoToday());
+    if (!isSkipped) setScreen('today');
+  }
+
+  function saveNotes(i, byset) {
+    const kept = Object.entries(byset).map(([no, txt]) => [no, txt.trim()]).filter(([, txt]) => txt);
+    setExField(setNotes, i, kept.length ? Object.fromEntries(kept) : undefined);
+  }
+
+  const warmupsOf = (i) => (warmups[selDayKey] || {})[i] || [];
+
+  function addWarmup(i) {
+    const list = warmupsOf(i);
+    const last = list[list.length - 1];
+    setExField(setWarmups, i, [...list, { load: last ? last.load : null, reps: last ? last.reps : 5, date: isoToday() }]);
+  }
+
+  function updateWarmup(i, k, patch) {
+    setExField(setWarmups, i, warmupsOf(i).map((w, j) => (j === k ? { ...w, ...patch } : w)));
+  }
+
+  function removeWarmup(i, k) {
+    const list = warmupsOf(i).filter((_, j) => j !== k);
+    setExField(setWarmups, i, list.length ? list : undefined);
   }
 
   function openEx(i) {
@@ -330,7 +403,7 @@ export default function App() {
   function toggleSkip(dayKey) {
     setSkips((prev) => {
       const next = { ...prev };
-      if (next[dayKey]) delete next[dayKey]; else next[dayKey] = true;
+      if (next[dayKey]) delete next[dayKey]; else next[dayKey] = isoToday();
       return next;
     });
   }
@@ -357,6 +430,9 @@ export default function App() {
         setHasImportedProgram(true);
         setLogs({});
         setSkips({});
+        setExSkips({});
+        setNotes({});
+        setWarmups({});
         setDrafts({});
         setLoadDrafts({});
         setActiveIdx(0);
@@ -378,7 +454,7 @@ export default function App() {
       return;
     }
     try {
-      const { bytes, rows } = await buildUpdatedWorkbook(base64ToBytes(source), program, logs, skips);
+      const { bytes, rows } = await buildUpdatedWorkbook(base64ToBytes(source), program, logs, skips, { exSkips, notes, warmups });
       if (rows === 0) {
         setExportError('Nessun giorno completato da scrivere nel Log.');
         return;
@@ -397,7 +473,8 @@ export default function App() {
     return exercises.map((e, i) => {
       const lg = dayLogsMap[i];
       const n = Object.keys(lg).length;
-      const done = n >= e.sets.length;
+      const isSkipped = !!(exSkips[dayKey] || {})[i];
+      const done = isSkipped || n >= e.sets.length;
       const tgt = e.sets.reduce((a, x) => a + x.reps, 0);
       const act = Object.values(lg).reduce((a, x) => a + x.reps, 0);
       return {
@@ -405,10 +482,11 @@ export default function App() {
         n: String(i + 1).padStart(2, '0'),
         name: e.name,
         target: targetSummary(e),
-        actual: e.sets.length + ' sets · ' + Object.keys(lg).sort().map((k) => lg[k].reps).join('/') + ' reps',
+        actual: isSkipped ? 'SKIPPED' : e.sets.length + ' sets · ' + Object.keys(lg).sort().map((k) => lg[k].reps).join('/') + ' reps',
         isDone: done,
+        isSkipped,
         rest: mmss(e.rest),
-        short: done && act < tgt,
+        short: !isSkipped && done && act < tgt,
         delta: (act - tgt) + ' reps',
         open: () => openEx(i),
       };
@@ -423,14 +501,14 @@ export default function App() {
 
   function statusOf(week, day) {
     const dk = dayKeyOf(week, day);
-    return dayStatus(day, dayLogsMapOf(dk, day), !!skips[dk]);
+    return dayStatus(day, dayLogsMapOf(dk, day), !!skips[dk], exSkips[dk]);
   }
 
   const todayRows = buildDayRows(selExercises, selDayKey);
   const doneCount = todayRows.filter((r) => r.isDone).length;
   const selDayLogsMap = dayLogsMapOf(selDayKey, selDay);
-  const curIdxInSelDay = firstOpenIdxIn(selExercises, selDayLogsMap);
-  const selDayStatus = dayStatus(selDay, selDayLogsMap, !!skips[selDayKey]);
+  const curIdxInSelDay = firstOpenIdxIn(selExercises, selDayLogsMap, exSkips[selDayKey]);
+  const selDayStatus = dayStatus(selDay, selDayLogsMap, !!skips[selDayKey], exSkips[selDayKey]);
   const programComplete = program.weeks.every((w) => w.days.every((d) => {
     const s = statusOf(w, d);
     return s === 'done' || s === 'skipped';
@@ -452,6 +530,8 @@ export default function App() {
 
   const safeActiveIdx = Math.min(activeIdx, selExercises.length - 1);
   const activeEx = selExercises[safeActiveIdx];
+  const activeNotes = (notes[selDayKey] || {})[safeActiveIdx] || {};
+  const activeIsSkipped = !!(exSkips[selDayKey] || {})[safeActiveIdx];
   const setRows = activeEx.sets.map((t, k) => {
     const no = k + 1;
     const lg = logsOf(selDayKey, safeActiveIdx)[no];
@@ -473,6 +553,7 @@ export default function App() {
       delta: '−' + (t.reps - actual),
       rirLabel: rir == null ? 'RIR' : 'RIR ' + rir,
       rir,
+      note: activeNotes[no] || '',
     };
   });
 
@@ -488,9 +569,11 @@ export default function App() {
     repRange: range(repsSet),
     loadRange: loadsSet[0] == null ? 'BW' : range(loadsSet),
     rirRange: range(rirsSet),
-    isInProgress: safeActiveIdx === curIdxInSelDay,
+    isInProgress: safeActiveIdx === curIdxInSelDay && !activeIsSkipped,
+    isSkipped: activeIsSkipped,
   };
   const hasLoggedSets = Object.keys(logsOf(selDayKey, safeActiveIdx)).length > 0;
+  const lastLoggedNo = Math.max(0, ...Object.keys(logsOf(selDayKey, safeActiveIdx)).map(Number));
   const nextSetNo = Math.min(Object.keys(logsOf(selDayKey, safeActiveIdx)).length + 1, activeEx.sets.length);
 
   const timerView = {
@@ -553,11 +636,16 @@ export default function App() {
     if (status === 'pending') return;
     const dk = dayKeyOf(week, day);
     const dayLogs = logs[dk] || {};
-    const dates = Object.values(dayLogs).flatMap((ex) => Object.values(ex).map((e) => e.date)).filter(Boolean).sort();
+    const daySkips = exSkips[dk] || {};
+    const dates = [
+      ...Object.values(dayLogs).flatMap((ex) => Object.values(ex).map((e) => e.date)),
+      ...Object.values(daySkips),
+    ].filter((d) => typeof d === 'string').sort();
+    const skipDate = typeof skips[dk] === 'string' ? skips[dk] : null;
     const { target, actual } = computeDayVolume(week, day);
     sessions.push({
       key: dk,
-      date: dates[dates.length - 1] || null,
+      date: (status === 'skipped' && skipDate) || dates[dates.length - 1] || null,
       order: wi * 1000 + di,
       label: day.label.toUpperCase(),
       sub: week.label,
@@ -568,12 +656,13 @@ export default function App() {
         const lg = dayLogs[i] || {};
         const sets = Object.keys(lg).map(Number).sort((x, y) => x - y)
           .map((no) => ({ reps: lg[no].reps, load: lg[no].load !== undefined ? lg[no].load : e.sets[no - 1].load }));
-        return { name: e.name, detail: sets.length + '/' + e.sets.length + (sets.length ? ' · ' + fmtSets(sets) : ''), isDone: sets.length >= e.sets.length };
+        const detail = sets.length + '/' + e.sets.length + (sets.length ? ' · ' + fmtSets(sets) : '');
+        return { name: e.name, detail: daySkips[i] ? (sets.length ? detail + ' · ' : '') + 'SKIPPED' : detail, isDone: sets.length >= e.sets.length };
       }),
     });
   }));
   sheetHistory.forEach((h, idx) => {
-    if (sessions.some((x) => x.date === h.date && sameLabel(x.label, h.day))) return;
+    if (sessions.some((x) => x.date === h.date && x.status !== STATUS_LABEL.skipped && sameLabel(x.label, h.day))) return;
     const planDay = program.weeks[0].days.find((d) => sameLabel(d.label, h.day));
     const target = planDay ? planDay.exercises.reduce((a, e) => a + e.sets.reduce((b, x) => b + x.reps * (x.load || 0), 0), 0) : 0;
     const actual = h.sets.reduce((a, x) => a + x.reps * (x.load || 0), 0);
@@ -610,81 +699,96 @@ export default function App() {
   // Swipe navigation: from an exercise, finger right → back to its day on Today; on the tabs, finger
   // right → previous tab, left → next tab, wrapping around (Today ↔ Program ↔ History).
   const TABS = ['today', 'program', 'history'];
-  function swipeTo(next, dir) {
-    setEnterDir(dir);
-    setScreen(next);
-  }
   const tabIdx = TABS.indexOf(screen);
   const swipe = useSwipeNav(screen === 'active'
-    ? { onSwipeRight: () => swipeTo('today', 'right') }
+    ? { onSwipeRight: () => setScreen('today') }
     : {
-      onSwipeRight: () => swipeTo(TABS[(tabIdx + TABS.length - 1) % TABS.length], 'right'),
-      onSwipeLeft: () => swipeTo(TABS[(tabIdx + 1) % TABS.length], 'left'),
+      onSwipeRight: () => setScreen(TABS[(tabIdx + TABS.length - 1) % TABS.length]),
+      onSwipeLeft: () => setScreen(TABS[(tabIdx + 1) % TABS.length]),
     });
+  // The screen the current swipe lands on, rendered next to the current one and moving with it.
+  let peekScreen = null;
+  if (swipe.sign) peekScreen = screen === 'active' ? 'today' : TABS[(tabIdx + TABS.length - swipe.sign) % TABS.length];
 
+  function renderScreen(name) {
+    switch (name) {
+      case 'today':
+        return (
+          <TodayScreen
+            todayRows={todayRows}
+            doneCount={doneCount}
+            totalCount={selExercises.length}
+            dayLabel={'DAY ' + (safeDayIdx + 1)}
+            weeksStrip={weeksStrip}
+            daysStrip={daysStrip}
+            programComplete={programComplete}
+            isSkipped={selDayStatus === 'skipped'}
+            onToggleSkip={() => toggleSkip(selDayKey)}
+            goProgram={goProgram}
+            goHistory={goHistory}
+          />
+        );
+      case 'active':
+        return (
+          <ActiveScreen
+            ex={ex}
+            setRows={setRows}
+            nextSetNo={nextSetNo}
+            timer={timerView}
+            goToday={goToday}
+            startRest={startRest}
+            toggleRest={toggleRest}
+            resetRest={() => setTimer({ status: 'idle', remaining: restOf(safeActiveIdx), total: restOf(safeActiveIdx) })}
+            inc={(no) => adjust(safeActiveIdx, no, 1)}
+            dec={(no) => adjust(safeActiveIdx, no, -1)}
+            setRir={(no, v) => setRirValue(safeActiveIdx, no, v)}
+            incLoad={(no) => adjustLoad(safeActiveIdx, no, 2.5)}
+            decLoad={(no) => adjustLoad(safeActiveIdx, no, -2.5)}
+            setLoad={(no, v) => setLoadValue(safeActiveIdx, no, v)}
+            hasLoggedSets={hasLoggedSets}
+            undoLastSet={() => undoLastSet(safeActiveIdx)}
+            resetExercise={() => resetExercise(safeActiveIdx)}
+            toggleSkip={() => toggleSkipExercise(safeActiveIdx)}
+            defaultNoteSetNo={lastLoggedNo || 1}
+            saveNotes={(byset) => saveNotes(safeActiveIdx, byset)}
+            warmups={warmupsOf(safeActiveIdx)}
+            addWarmup={() => addWarmup(safeActiveIdx)}
+            updateWarmup={(k, patch) => updateWarmup(safeActiveIdx, k, patch)}
+            removeWarmup={(k) => removeWarmup(safeActiveIdx, k)}
+          />
+        );
+      case 'program':
+        return (
+          <ProgramScreen
+            programSummary={programSummary}
+            weeksStrip={weeksStrip}
+            trainingDays={trainingDays}
+            onImportFile={importProgramFile}
+            importError={importError}
+            hasImportedProgram={hasImportedProgram}
+            onExportFile={exportProgramFile}
+            exportError={exportError}
+            goToday={goToday}
+            goHistory={goHistory}
+          />
+        );
+      default:
+        return <HistoryScreen historyGroups={historyGroups} goToday={goToday} goProgram={goProgram} />;
+    }
+  }
+
+  const layerStyle = { display: 'flex', flexDirection: 'column', minHeight: 0 };
   return (
     <div className="app-shell">
       <div className="phone">
-        <div
-          key={screen}
-          {...swipe.handlers}
-          onAnimationEnd={(e) => { if (e.target === e.currentTarget) setEnterDir(null); }}
-          className={enterDir ? 'screen-enter-' + enterDir : undefined}
-          style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, ...swipe.style }}
-        >
-          {screen === 'today' && (
-            <TodayScreen
-              todayRows={todayRows}
-              doneCount={doneCount}
-              totalCount={selExercises.length}
-              dayLabel={'DAY ' + (safeDayIdx + 1)}
-              weeksStrip={weeksStrip}
-              daysStrip={daysStrip}
-              programComplete={programComplete}
-              isSkipped={selDayStatus === 'skipped'}
-              onToggleSkip={() => toggleSkip(selDayKey)}
-              goProgram={goProgram}
-              goHistory={goHistory}
-            />
-          )}
-          {screen === 'active' && (
-            <ActiveScreen
-              ex={ex}
-              setRows={setRows}
-              nextSetNo={nextSetNo}
-              timer={timerView}
-              goToday={goToday}
-              startRest={() => setTimer((t) => ({ ...t, status: 'running' }))}
-              toggleRest={() => setTimer((t) => ({ ...t, status: t.status === 'running' ? 'paused' : 'running' }))}
-              resetRest={() => setTimer({ status: 'idle', remaining: restOf(safeActiveIdx), total: restOf(safeActiveIdx) })}
-              inc={(no) => adjust(safeActiveIdx, no, 1)}
-              dec={(no) => adjust(safeActiveIdx, no, -1)}
-              log={(no) => logSet(safeActiveIdx, no)}
-              setRir={(no, v) => setRirValue(safeActiveIdx, no, v)}
-              incLoad={(no) => adjustLoad(safeActiveIdx, no, 2.5)}
-              decLoad={(no) => adjustLoad(safeActiveIdx, no, -2.5)}
-              setLoad={(no, v) => setLoadValue(safeActiveIdx, no, v)}
-              hasLoggedSets={hasLoggedSets}
-              undoLastSet={() => undoLastSet(safeActiveIdx)}
-              resetExercise={() => resetExercise(safeActiveIdx)}
-            />
-          )}
-          {screen === 'program' && (
-            <ProgramScreen
-              programSummary={programSummary}
-              weeksStrip={weeksStrip}
-              trainingDays={trainingDays}
-              onImportFile={importProgramFile}
-              importError={importError}
-              hasImportedProgram={hasImportedProgram}
-              onExportFile={exportProgramFile}
-              exportError={exportError}
-              goToday={goToday}
-              goHistory={goHistory}
-            />
-          )}
-          {screen === 'history' && (
-            <HistoryScreen historyGroups={historyGroups} goToday={goToday} goProgram={goProgram} />
+        <div {...swipe.handlers} style={{ flex: 1, ...layerStyle, position: 'relative' }}>
+          <div key={screen} style={{ flex: 1, ...layerStyle, ...swipe.style }}>
+            {renderScreen(screen)}
+          </div>
+          {peekScreen && (
+            <div key={peekScreen} aria-hidden style={{ ...layerStyle, position: 'absolute', inset: 0, pointerEvents: 'none', background: 'var(--bg)', ...swipe.peekStyle }}>
+              {renderScreen(peekScreen)}
+            </div>
           )}
         </div>
       </div>

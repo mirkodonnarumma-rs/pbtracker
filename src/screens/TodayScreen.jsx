@@ -75,7 +75,7 @@ export default function TodayScreen({
             return (
               <div key={row.idx} onClick={row.open} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '13px 20px', cursor: row.open ? 'pointer' : 'default', borderBottom: '2px solid var(--rule)' }}>
                 <div style={{ width: 26, height: 26, border: '2px solid var(--mut)', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <CheckIcon />
+                  {row.isSkipped ? <span style={{ fontWeight: 800, fontSize: 14, color: 'var(--mut)' }}>—</span> : <CheckIcon />}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16, color: 'var(--mut)' }}>{row.name}</div>

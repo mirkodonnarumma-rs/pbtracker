@@ -69,3 +69,11 @@ export function HistoryTabIcon({ size = 19, stroke = 'currentColor', strokeWidth
     </Svg>
   );
 }
+
+export function NoteIcon({ size = 22, stroke = '#fff', strokeWidth = 2.5 }) {
+  return (
+    <Svg size={size} stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 20l1-4L16 5l3 3L8 19l-4 1zM13.5 7.5l3 3" />
+    </Svg>
+  );
+}

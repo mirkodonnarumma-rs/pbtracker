@@ -14,11 +14,15 @@ function inHorizontalScroller(el, root) {
  * Horizontal swipe navigation. `onSwipeRight` fires when the finger moves left → right, `onSwipeLeft`
  * right → left; a missing handler disables that direction. The gesture locks once clearly horizontal,
  * the content follows the finger, then slides out (past 1/4 of the width, or a quick flick) and the
- * handler runs, or snaps back. Spread `handlers` and `style` on the element that should move.
+ * handler runs, or snaps back. Spread `handlers` on a container that stays put and `style` on the
+ * element that should move. While a gesture is on, `sign` is its direction (1 = finger moving right,
+ * -1 = left, else 0): render the destination in an absolutely positioned element with `peekStyle`,
+ * which keeps it glued to the moving element's edge, so it lands in place when the handler runs.
  */
 export default function useSwipeNav({ onSwipeRight, onSwipeLeft }) {
   const start = useRef(null);
   const [dx, setDx] = useState(0);
+  const [sign, setSign] = useState(0);
   const [animating, setAnimating] = useState(false);
 
   const onTouchStart = (e) => {
@@ -45,6 +49,7 @@ export default function useSwipeNav({ onSwipeRight, onSwipeLeft }) {
       }
       s.locked = true;
       s.sign = Math.sign(mx);
+      setSign(s.sign);
     }
     setDx(s.sign > 0 ? Math.max(0, mx) : Math.min(0, mx));
   };
@@ -63,16 +68,20 @@ export default function useSwipeNav({ onSwipeRight, onSwipeLeft }) {
       setTimeout(() => {
         handler();
         setDx(0);
+        setSign(0);
         setAnimating(false);
       }, 180);
     } else {
       setDx(0);
-      setTimeout(() => setAnimating(false), 180);
+      setTimeout(() => {
+        setSign(0);
+        setAnimating(false);
+      }, 180);
     }
   };
 
-  const style = dx || animating
-    ? { transform: `translateX(${dx}px)`, transition: animating ? 'transform .18s ease-out' : 'none' }
-    : null;
-  return { handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: onTouchEnd }, style };
+  const transition = animating ? 'transform .18s ease-out' : 'none';
+  const style = dx || animating ? { transform: `translateX(${dx}px)`, transition } : null;
+  const peekStyle = { transform: `translateX(calc(${dx}px - ${sign * 100}%))`, transition };
+  return { handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: onTouchEnd }, style, peekStyle, sign };
 }

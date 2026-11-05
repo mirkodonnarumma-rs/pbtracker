@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BackIcon, ResetIcon } from '../icons';
+import { BackIcon, NoteIcon, ResetIcon } from '../icons';
 
 const statCell = (border) => ({
   flex: 1, padding: '9px 0 10px 12px', borderRight: border ? '2px solid var(--rule)' : 'none',
@@ -45,7 +45,6 @@ function LoadRow({ row, incLoad, decLoad, setLoad }) {
         <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>KG</span>
       </div>
       <button onClick={incLoad} style={loadStepBtn}>+</button>
-      <div style={{ width: 92, flex: 'none' }} />
     </div>
   );
 }
@@ -77,7 +76,12 @@ function RirRow({ row, setRir }) {
   );
 }
 
-function SetRow({ row, inc, dec, log, setRir, incLoad, decLoad, setLoad }) {
+function NoteLine({ text }) {
+  if (!text) return null;
+  return <div style={{ marginTop: 8, fontSize: 12, color: 'var(--acL)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{text}</div>;
+}
+
+function SetRow({ row, inc, dec, setRir, incLoad, decLoad, setLoad }) {
   if (row.isActive) {
     return (
       <div style={{ borderBottom: '2px solid var(--ruleS)', background: 'var(--surf)', padding: '12px 16px 14px' }}>
@@ -93,9 +97,9 @@ function SetRow({ row, inc, dec, log, setRir, incLoad, decLoad, setLoad }) {
             <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>REPS</span>
           </div>
           <button onClick={inc} style={stepBtn}>+</button>
-          <button onClick={log} style={{ width: 92, height: 62, flex: 'none', border: 0, background: 'var(--ac)', color: '#fff', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15, letterSpacing: '.04em', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>LOG</button>
         </div>
         <RirRow row={row} setRir={setRir} />
+        <NoteLine text={row.note} />
       </div>
     );
   }
@@ -125,6 +129,7 @@ function SetRow({ row, inc, dec, log, setRir, incLoad, decLoad, setLoad }) {
           <button onClick={inc} style={{ width: 44, height: 44, flex: 'none', border: '2px solid var(--rule)', background: 'transparent', color: 'var(--mut)', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 20 }}>+</button>
         </div>
         <RirRow row={row} setRir={setRir} />
+        <NoteLine text={row.note} />
       </div>
     );
   }
@@ -135,6 +140,85 @@ function SetRow({ row, inc, dec, log, setRir, incLoad, decLoad, setLoad }) {
         <div style={{ fontSize: 12, color: 'var(--mut)', fontVariantNumeric: 'tabular-nums', letterSpacing: '.03em', marginTop: 2 }}>TARGET {row.targetText}</div>
       </div>
       <div style={{ width: 54, textAlign: 'center', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 26, color: 'var(--mut2)', flex: 'none' }}>—</div>
+    </div>
+  );
+}
+
+const smallBtn = { width: 36, height: 36, flex: 'none', border: '2px solid var(--rule)', background: 'transparent', color: 'var(--mut)', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16, padding: 0 };
+
+// Warm-up sets: free-form load and reps, recorded as soon as added, never counted as working sets.
+function Warmups({ warmups, addWarmup, updateWarmup, removeWarmup }) {
+  return (
+    <div style={{ borderBottom: '2px solid var(--rule)', padding: '10px 16px' }}>
+      {warmups.map((w, k) => (
+        <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+          <span style={{ width: 26, flex: 'none', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, color: 'var(--mut)' }}>A{k + 1}</span>
+          <span style={{ flex: 1, minWidth: 0, height: 36, border: '2px solid var(--rule)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+            <KgInput value={w.load} onCommit={(v) => updateWarmup(k, { load: v })} style={{ width: 54, fontSize: 18 }} />
+            <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>KG</span>
+          </span>
+          <button onClick={() => updateWarmup(k, { reps: Math.max(0, w.reps - 1) })} style={smallBtn}>−</button>
+          <span style={{ width: 28, flex: 'none', textAlign: 'center', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{w.reps}</span>
+          <button onClick={() => updateWarmup(k, { reps: Math.min(50, w.reps + 1) })} style={smallBtn}>+</button>
+          <button onClick={() => removeWarmup(k)} aria-label="Rimuovi" style={{ ...smallBtn, border: 0 }}>×</button>
+        </div>
+      ))}
+      <button
+        onClick={addWarmup}
+        style={{ width: '100%', height: 36, border: '2px dashed var(--rule)', background: 'transparent', color: 'var(--mut)', cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 11, letterSpacing: '.1em' }}
+      >
+        + AVVICINAMENTO
+      </button>
+    </div>
+  );
+}
+
+// Notes per set, written to the Note column of the xlsx Log on export.
+function NotesModal({ setRows, defaultSetNo, onSave, onClose }) {
+  const [no, setNo] = useState(defaultSetNo);
+  const [texts, setTexts] = useState(() => Object.fromEntries(setRows.map((r) => [r.no, r.note])));
+  const stop = (e) => e.stopPropagation();
+  const btn = { flex: 1, height: 46, cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, letterSpacing: '.08em' };
+  return (
+    <div
+      onClick={onClose}
+      onTouchStart={stop}
+      onTouchMove={stop}
+      onTouchEnd={stop}
+      style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,.7)', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: '12vh 16px 0' }}
+    >
+      <div onClick={stop} style={{ width: '100%', maxWidth: 448, background: 'var(--surf)', border: '2px solid var(--ruleS)', padding: 16 }}>
+        <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 20, marginBottom: 12 }}>NOTE</div>
+        <div style={{ display: 'flex', gap: 4, marginBottom: 10 }}>
+          {setRows.map((r) => (
+            <button
+              key={r.no}
+              onClick={() => setNo(r.no)}
+              style={{
+                flex: 1, height: 38, cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12,
+                border: '2px solid ' + (r.no === no ? 'var(--ac)' : 'var(--rule)'),
+                background: r.no === no ? 'var(--ac)' : 'transparent',
+                color: r.no === no ? '#fff' : (texts[r.no] || '').trim() ? 'var(--acL)' : 'var(--mut)',
+              }}
+            >
+              SET {r.no}
+            </button>
+          ))}
+        </div>
+        <textarea
+          key={no}
+          autoFocus
+          value={texts[no] || ''}
+          onChange={(e) => setTexts((prev) => ({ ...prev, [no]: e.target.value }))}
+          rows={4}
+          placeholder={'Nota per il set ' + no}
+          style={{ display: 'block', width: '100%', resize: 'none', padding: 10, border: '2px solid var(--rule)', outline: 'none', background: 'var(--bg)', color: 'var(--ink)', fontFamily: 'var(--font-body)', fontSize: 16 }}
+        />
+        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+          <button onClick={onClose} style={{ ...btn, border: '2px solid var(--rule)', background: 'transparent', color: 'var(--mut)' }}>ANNULLA</button>
+          <button onClick={() => { onSave(texts); onClose(); }} style={{ ...btn, border: 0, background: 'var(--ac)', color: '#fff' }}>SALVA</button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -167,8 +251,12 @@ function ExerciseActions({ undoLastSet, resetExercise }) {
 
 export default function ActiveScreen({
   ex, setRows, nextSetNo, timer, goToday, startRest, toggleRest, resetRest,
-  inc, dec, log, setRir, incLoad, decLoad, setLoad, hasLoggedSets, undoLastSet, resetExercise,
+  inc, dec, setRir, incLoad, decLoad, setLoad, hasLoggedSets, undoLastSet, resetExercise,
+  toggleSkip, defaultNoteSetNo, saveNotes, warmups, addWarmup, updateWarmup, removeWarmup,
 }) {
+  const [notesOpen, setNotesOpen] = useState(false);
+  const hasNotes = setRows.some((r) => r.note);
+  const allLogged = setRows.every((r) => r.isLogged);
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', padding: '20px 14px 0' }}>
@@ -179,6 +267,9 @@ export default function ActiveScreen({
           <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 34, lineHeight: .98, letterSpacing: '-.025em' }}>{ex.name}</div>
           {ex.isInProgress && (
             <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--acL)', marginTop: 6 }}>IN PROGRESS</div>
+          )}
+          {ex.isSkipped && (
+            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)', marginTop: 6 }}>SKIPPED</div>
           )}
         </div>
         <div style={{ width: 44, flex: 'none' }} />
@@ -210,13 +301,13 @@ export default function ActiveScreen({
       </div>
 
       <div style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
+        <Warmups warmups={warmups} addWarmup={addWarmup} updateWarmup={updateWarmup} removeWarmup={removeWarmup} />
         {setRows.map((row) => (
           <SetRow
             key={row.no}
             row={row}
             inc={() => inc(row.no)}
             dec={() => dec(row.no)}
-            log={() => log(row.no)}
             setRir={(v) => setRir(row.no, v)}
             incLoad={() => incLoad(row.no)}
             decLoad={() => decLoad(row.no)}
@@ -224,6 +315,31 @@ export default function ActiveScreen({
           />
         ))}
         {hasLoggedSets && <ExerciseActions key={ex.name} undoLastSet={undoLastSet} resetExercise={resetExercise} />}
+        {(!allLogged || ex.isSkipped) && (
+          <div style={{ padding: hasLoggedSets ? '0 16px 18px' : '14px 16px 18px' }}>
+            <button
+              onClick={toggleSkip}
+              style={{
+                width: '100%', height: 48, cursor: 'pointer', fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, letterSpacing: '.08em',
+                border: '2px solid ' + (ex.isSkipped ? 'var(--acL)' : 'var(--rule)'),
+                background: ex.isSkipped ? 'var(--acL)' : 'transparent',
+                color: ex.isSkipped ? '#fff' : 'var(--mut)',
+              }}
+            >
+              {ex.isSkipped ? 'SKIPPED — TAP TO UNDO' : 'SKIP EXERCISE'}
+            </button>
+          </div>
+        )}
+        <div style={{ height: 64 }} />
+        <div style={{ position: 'sticky', bottom: 14, height: 0, display: 'flex', justifyContent: 'flex-end', paddingRight: 14 }}>
+          <button
+            onClick={() => setNotesOpen(true)}
+            aria-label="Note"
+            style={{ position: 'absolute', bottom: 0, width: 52, height: 52, border: hasNotes ? 0 : '2px solid var(--ruleS)', borderRadius: '50%', background: hasNotes ? 'var(--ac)' : 'var(--surf2)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 14px rgba(0,0,0,.6)' }}
+          >
+            <NoteIcon />
+          </button>
+        </div>
       </div>
 
       <div style={{ borderTop: '2px solid var(--ruleS)', background: 'var(--bg)' }}>
@@ -279,6 +395,7 @@ export default function ActiveScreen({
           </button>
         )}
       </div>
+      {notesOpen && <NotesModal setRows={setRows} defaultSetNo={defaultNoteSetNo} onSave={saveNotes} onClose={() => setNotesOpen(false)} />}
     </div>
   );
 }

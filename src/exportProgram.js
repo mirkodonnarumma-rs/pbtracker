@@ -6,7 +6,8 @@ import { dayStatus } from './exercises';
  * returns the updated file. The sheet XML is edited in place (cell values only, each cell keeps its
  * style; formula cells like Volume are left alone and recalculated on open), so formatting, data
  * validation and the other sheets survive untouched — SheetJS would drop styles on write.
- * Rows are appended after the last row already filled in the Log, one row per set.
+ * Rows are appended after the last row already filled in the Log, one row per set, plus one per
+ * warm-up set (Serie n° "A1", "A2"…) and one marking each skipped exercise.
  */
 
 const LOG_COLUMNS = {
@@ -41,18 +42,24 @@ function excelSerial(iso) {
 
 // One entry per logged set of every 'done' day, in week/day order. Load is the one logged with the
 // set, else (sets logged before loads were editable) the planned one; no load stays blank. Sets logged before dates were recorded fall
-// back to the latest date seen in the same day, else today.
-export function buildLogEntries(program, logs, skips) {
+// back to the latest date seen in the same day, else today. `extras` holds the per-day maps
+// exSkips (exercise → date), notes (exercise → set → text) and warmups (exercise → [{ load, reps, date }]).
+export function buildLogEntries(program, logs, skips, { exSkips = {}, notes = {}, warmups = {} } = {}) {
   const out = [];
   program.weeks.forEach((week) => {
     week.days.forEach((day) => {
       const dayKey = week.key + '|' + day.key;
       const dayLogs = logs[dayKey] || {};
-      if (dayStatus(day, dayLogs, !!skips[dayKey]) !== 'done') return;
+      const daySkips = exSkips[dayKey] || {};
+      if (dayStatus(day, dayLogs, !!skips[dayKey], daySkips) !== 'done') return;
       const dates = Object.values(dayLogs).flatMap((ex) => Object.values(ex).map((e) => e.date)).filter(Boolean).sort();
       const fallbackDate = dates[dates.length - 1] || isoToday();
       day.exercises.forEach((ex, exIdx) => {
         const exLogs = dayLogs[exIdx] || {};
+        const exNotes = (notes[dayKey] || {})[exIdx] || {};
+        ((warmups[dayKey] || {})[exIdx] || []).forEach((w, k) => {
+          out.push({ date: w.date || fallbackDate, day: day.label, exercise: ex.name, setNo: 'A' + (k + 1), load: w.load ?? '', reps: w.reps, rir: '', note: '' });
+        });
         ex.sets.forEach((target, s) => {
           const entry = exLogs[s + 1];
           if (!entry) return;
@@ -64,9 +71,23 @@ export function buildLogEntries(program, logs, skips) {
             load: (entry.load !== undefined ? entry.load : target.load) ?? '',
             reps: entry.reps,
             rir: entry.rir ?? '-',
-            note: '',
+            note: exNotes[s + 1] || '',
           });
         });
+        if (daySkips[exIdx]) {
+          // Notes of sets never logged have no row of their own: they go on the skip row.
+          const orphanNotes = ex.sets.map((_, s) => (exLogs[s + 1] ? '' : exNotes[s + 1])).filter(Boolean);
+          out.push({
+            date: typeof daySkips[exIdx] === 'string' ? daySkips[exIdx] : fallbackDate,
+            day: day.label,
+            exercise: ex.name,
+            setNo: '',
+            load: '',
+            reps: '',
+            rir: '',
+            note: ['Esercizio saltato', ...orphanNotes].join(' — '),
+          });
+        }
       });
     });
   });
@@ -140,9 +161,9 @@ function sheetPath(files, sheetName) {
   return null;
 }
 
-export async function buildUpdatedWorkbook(sourceBytes, program, logs, skips) {
+export async function buildUpdatedWorkbook(sourceBytes, program, logs, skips, extras) {
   const XLSX = await import('xlsx');
-  const entries = buildLogEntries(program, logs, skips);
+  const entries = buildLogEntries(program, logs, skips, extras);
   const wb = XLSX.read(sourceBytes, { type: 'array' });
   const logName = wb.SheetNames.find((n) => norm(n) === 'log');
   if (!logName) throw new Error('Il file importato non ha un foglio "Log".');

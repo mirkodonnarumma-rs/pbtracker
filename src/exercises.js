@@ -108,12 +108,14 @@ export function range(a) {
   return lo === hi ? String(lo) : lo + '–' + hi;
 }
 
-export function dayStatus(day, dayLogs, isSkipped) {
+// `skippedEx` maps exercise index → skip date: a skipped exercise counts as resolved. A day where
+// every exercise was skipped without logging a single set is itself 'skipped'.
+export function dayStatus(day, dayLogs, isSkipped, skippedEx = {}) {
   if (isSkipped) return 'skipped';
-  const done = day.exercises.every((e, i) => Object.keys(dayLogs[i] || {}).length >= e.sets.length);
-  if (done) return 'done';
   const anyLogged = day.exercises.some((e, i) => Object.keys(dayLogs[i] || {}).length > 0);
-  return anyLogged ? 'partial' : 'pending';
+  const done = day.exercises.every((e, i) => skippedEx[i] || Object.keys(dayLogs[i] || {}).length >= e.sets.length);
+  if (done) return anyLogged || !day.exercises.length ? 'done' : 'skipped';
+  return anyLogged || day.exercises.some((e, i) => skippedEx[i]) ? 'partial' : 'pending';
 }
 
 export function targetSummary(ex) {
