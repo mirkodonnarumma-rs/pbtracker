@@ -5,6 +5,7 @@ import { parseProgramXlsx, parseSheetHistory } from './importProgram';
 import { buildUpdatedWorkbook, isoToday } from './exportProgram';
 import { getItem, setItem } from './storage';
 import { primeRestSound, playRestSound } from './restSound';
+import { syncRestNotification, isRestNotificationArmed } from './restNotification';
 import useSwipeNav from './useSwipeNav';
 import TodayScreen from './screens/TodayScreen';
 import ActiveScreen from './screens/ActiveScreen';
@@ -198,8 +199,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (timer.status === 'done') playRestSound();
-  }, [timer.status]);
+    if (timer.status === 'running') syncRestNotification(timer.endsAt);
+    else if (timer.status !== 'done') syncRestNotification(null);
+    else if (!isRestNotificationArmed()) playRestSound();
+  }, [timer.status, timer.endsAt]);
 
   function startRest() {
     primeRestSound();
