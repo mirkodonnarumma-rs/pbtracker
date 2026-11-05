@@ -162,7 +162,7 @@ export default function App() {
   const [activeIdx, setActiveIdx] = useState(() => firstOpenIdxIn(liveExercises, liveDayLogs));
   const [drafts, setDrafts] = useState({});
   const [loadDrafts, setLoadDrafts] = useState({});
-  const [timer, setTimer] = useState({ status: 'idle', remaining: liveExercises[activeIdx].rest, total: liveExercises[activeIdx].rest });
+  const [timer, setTimer] = useState(() => ({ status: 'idle', remaining: liveExercises[activeIdx].rest, total: liveExercises[activeIdx].rest }));
 
   useEffect(() => {
     const t = setInterval(() => {
