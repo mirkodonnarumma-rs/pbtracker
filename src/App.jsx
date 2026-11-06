@@ -6,6 +6,7 @@ import { buildUpdatedWorkbook, isoToday } from './exportProgram';
 import { getItem, setItem } from './storage';
 import { primeRestSound, playRestSound } from './restSound';
 import { syncRestNotification, isRestNotificationArmed } from './restNotification';
+import lastPerformance from './lastPerformance';
 import useSwipeNav from './useSwipeNav';
 import TodayScreen from './screens/TodayScreen';
 import ActiveScreen from './screens/ActiveScreen';
@@ -23,6 +24,11 @@ const SOURCE_XLSX_STORAGE_KEY = 'gymbro.sourceXlsx';
 const SOURCE_NAME_STORAGE_KEY = 'gymbro.sourceName';
 // Sessions already in the imported xlsx's Log sheet, shown in History (never re-exported).
 const SHEET_HISTORY_STORAGE_KEY = 'gymbro.sheetHistory';
+// The rest in progress and the exercise it belongs to, so it survives the OS killing the app.
+const TIMER_STORAGE_KEY = 'gymbro.timer';
+const TIMER_MAX_AGE_MS = 60 * 60 * 1000;
+// Everything the last import of a different program replaced, restorable from the Program screen.
+const BACKUP_STORAGE_KEY = 'gymbro.backup';
 const MONTHS_IT = ['GENNAIO', 'FEBBRAIO', 'MARZO', 'APRILE', 'MAGGIO', 'GIUGNO', 'LUGLIO', 'AGOSTO', 'SETTEMBRE', 'OTTOBRE', 'NOVEMBRE', 'DICEMBRE'];
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -93,6 +99,27 @@ function loadStoredSkips() {
   return loadStoredJson(SKIPS_STORAGE_KEY);
 }
 
+// The saved rest with its remaining time brought up to date, or null if there is none, it no longer
+// fits the program, or it is too old to still be the same workout.
+function loadRestSession(program) {
+  const session = loadStoredJson(TIMER_STORAGE_KEY);
+  if (!session || !program.weeks[session.weekIdx]?.days[session.dayIdx]?.exercises[session.activeIdx]) return null;
+  const { timer } = session;
+  const running = timer.status === 'running';
+  const age = Date.now() - (running ? timer.endsAt : session.savedAt);
+  if (age > TIMER_MAX_AGE_MS) return null;
+  if (!running) return session;
+  return { ...session, timer: age >= 0 ? { ...timer, status: 'done', remaining: 0 } : { ...timer, remaining: Math.ceil(-age / 1000) } };
+}
+
+function countLoggedSets(logs) {
+  return Object.values(logs).reduce((n, day) => n + Object.values(day).reduce((m, ex) => m + Object.keys(ex).length, 0), 0);
+}
+
+function backupSummary(backup) {
+  return backup ? { name: backup.name, savedAt: backup.savedAt } : null;
+}
+
 function dayKeyOf(week, day) {
   return week.key + '|' + day.key;
 }
@@ -119,7 +146,8 @@ function firstUnresolvedLocation(program, logs, skips, exSkips) {
 }
 
 export default function App() {
-  const [screen, setScreen] = useState('today');
+  const [restSession] = useState(() => loadRestSession(loadStoredProgram() || DEFAULT_PROGRAM));
+  const [screen, setScreen] = useState(restSession ? 'active' : 'today');
   const [program, setProgram] = useState(() => loadStoredProgram() || DEFAULT_PROGRAM);
   const [logs, setLogs] = useState(() => loadStoredLogs() || (loadStoredProgram() ? {} : DEFAULT_LOGS));
   // skips[dayKey] = date of the "Skip day" tap (true on days skipped before dates were recorded).
@@ -133,6 +161,9 @@ export default function App() {
   const [importError, setImportError] = useState(null);
   const [exportError, setExportError] = useState(null);
   const [hasImportedProgram, setHasImportedProgram] = useState(() => !!loadStoredProgram());
+  // A different program waiting for the user to confirm replacing the current one.
+  const [pendingImport, setPendingImport] = useState(null);
+  const [backup, setBackup] = useState(() => backupSummary(loadStoredJson(BACKUP_STORAGE_KEY)));
 
   useEffect(() => {
     setItem(LOGS_STORAGE_KEY, JSON.stringify(logs));
@@ -178,12 +209,12 @@ export default function App() {
   const liveExercises = liveDay.exercises;
   const liveDayLogs = logs[liveDayKey] || {};
 
-  const [selectedWeekIdx, setSelectedWeekIdx] = useState(() => liveLoc.weekIdx);
-  const [selectedDayIdx, setSelectedDayIdx] = useState(() => liveLoc.dayIdx);
-  const [activeIdx, setActiveIdx] = useState(() => firstOpenIdxIn(liveExercises, liveDayLogs, exSkips[liveDayKey]));
+  const [selectedWeekIdx, setSelectedWeekIdx] = useState(() => (restSession ? restSession.weekIdx : liveLoc.weekIdx));
+  const [selectedDayIdx, setSelectedDayIdx] = useState(() => (restSession ? restSession.dayIdx : liveLoc.dayIdx));
+  const [activeIdx, setActiveIdx] = useState(() => (restSession ? restSession.activeIdx : firstOpenIdxIn(liveExercises, liveDayLogs, exSkips[liveDayKey])));
   const [drafts, setDrafts] = useState({});
   const [loadDrafts, setLoadDrafts] = useState({});
-  const [timer, setTimer] = useState(() => ({ status: 'idle', remaining: liveExercises[activeIdx].rest, total: liveExercises[activeIdx].rest }));
+  const [timer, setTimer] = useState(() => (restSession ? restSession.timer : { status: 'idle', remaining: liveExercises[activeIdx].rest, total: liveExercises[activeIdx].rest }));
 
   useEffect(() => {
     // Counts against the end time, not ticks: timers are throttled while the app is in the background.
@@ -204,6 +235,25 @@ export default function App() {
     else if (!isRestNotificationArmed()) playRestSound();
   }, [timer.status, timer.endsAt]);
 
+  // What a restart needs of the rest. A running timer leaves out `remaining`, recomputed from `endsAt`,
+  // so this changes on state changes, not on every tick, and storage isn't written each second.
+  const restSnapshot = timer.status === 'idle' ? '' : JSON.stringify({
+    timer: timer.status === 'running' ? { ...timer, remaining: null } : timer,
+    weekIdx: selectedWeekIdx,
+    dayIdx: selectedDayIdx,
+    activeIdx,
+  });
+  useEffect(() => {
+    setItem(TIMER_STORAGE_KEY, restSnapshot && JSON.stringify({ ...JSON.parse(restSnapshot), savedAt: Date.now() }));
+  }, [restSnapshot]);
+
+  // A restored rest had no tap to unlock the end-of-rest chime: the first one after reopening does it.
+  useEffect(() => {
+    if (!restSession) return undefined;
+    document.addEventListener('pointerdown', primeRestSound, { once: true });
+    return () => document.removeEventListener('pointerdown', primeRestSound);
+  }, [restSession]);
+
   function startRest() {
     primeRestSound();
     setTimer((t) => ({ ...t, status: 'running', endsAt: Date.now() + t.remaining * 1000 }));
@@ -223,8 +273,8 @@ export default function App() {
     const prev = prevLiveLocRef.current;
     if (prev.weekIdx !== liveLoc.weekIdx || prev.dayIdx !== liveLoc.dayIdx) {
       const prevWeek = program.weeks[prev.weekIdx];
-      const prevDay = prevWeek.days[prev.dayIdx];
-      const resolvedBySkip = !!skips[dayKeyOf(prevWeek, prevDay)];
+      const prevDay = prevWeek?.days[prev.dayIdx]; // Gone if the program was just replaced by a shorter one.
+      const resolvedBySkip = !!prevDay && !!skips[dayKeyOf(prevWeek, prevDay)];
       const wasFollowingLive = selectedWeekIdx === prev.weekIdx && selectedDayIdx === prev.dayIdx;
       const forward = liveLoc.weekIdx === prev.weekIdx ? liveLoc.dayIdx > prev.dayIdx : liveLoc.weekIdx === prev.weekIdx + 1;
       pendingFollowRef.current = wasFollowingLive && forward && !resolvedBySkip ? { ...liveLoc } : null;
@@ -416,38 +466,87 @@ export default function App() {
     reader.onload = async () => {
       try {
         const parsed = await parseProgramXlsx(reader.result);
-        setItem(SOURCE_XLSX_STORAGE_KEY, bytesToBase64(new Uint8Array(reader.result)));
-        setItem(SOURCE_NAME_STORAGE_KEY, file.name);
         const sheetSessions = await parseSheetHistory(reader.result).catch(() => []);
-        setItem(SHEET_HISTORY_STORAGE_KEY, JSON.stringify(sheetSessions));
-        setSheetHistory(sheetSessions);
+        const incoming = { parsed, sheetSessions, xlsx: bytesToBase64(new Uint8Array(reader.result)), name: file.name };
         setImportError(null);
         setExportError(null);
         // Re-importing the same program (e.g. the exported file) only refreshes the stored xlsx and
-        // keeps the logged sets; a different program starts from scratch.
+        // keeps the logged sets; a different program starts from scratch, once confirmed if there is
+        // anything to lose.
         const sameProgram = !!parsed.repeat === !!program.repeat
           && JSON.stringify(parsed.weeks) === JSON.stringify(program.weeks.slice(0, parsed.weeks.length));
-        if (sameProgram && hasImportedProgram) return;
-        setItem(PROGRAM_STORAGE_KEY, JSON.stringify(parsed));
-        setProgram(parsed);
-        setHasImportedProgram(true);
-        setLogs({});
-        setSkips({});
-        setExSkips({});
-        setNotes({});
-        setWarmups({});
-        setDrafts({});
-        setLoadDrafts({});
-        setActiveIdx(0);
-        setSelectedWeekIdx(0);
-        setSelectedDayIdx(0);
-        setScreen('program');
+        if (sameProgram && hasImportedProgram) storeSource(incoming);
+        else if (hasUserData()) setPendingImport(incoming);
+        else applyImport(incoming);
       } catch (err) {
         setImportError(err.message || 'Import fallito.');
       }
     };
     reader.onerror = () => setImportError('Impossibile leggere il file.');
     reader.readAsArrayBuffer(file);
+  }
+
+  function storeSource({ xlsx, name, sheetSessions }) {
+    setItem(SOURCE_XLSX_STORAGE_KEY, xlsx || '');
+    setItem(SOURCE_NAME_STORAGE_KEY, name || '');
+    setItem(SHEET_HISTORY_STORAGE_KEY, JSON.stringify(sheetSessions));
+    setSheetHistory(sheetSessions);
+  }
+
+  function hasUserData() {
+    if (!hasImportedProgram) return false; // Only the bundled demo so far.
+    const filled = (byDay) => Object.values(byDay).some((day) => Object.keys(day).length > 0);
+    return countLoggedSets(logs) > 0 || Object.keys(skips).length > 0 || filled(exSkips) || filled(notes) || filled(warmups);
+  }
+
+  function saveBackup() {
+    const saved = {
+      savedAt: isoToday(),
+      name: getItem(SOURCE_NAME_STORAGE_KEY),
+      xlsx: getItem(SOURCE_XLSX_STORAGE_KEY),
+      program, logs, skips, exSkips, notes, warmups, sheetSessions: sheetHistory,
+    };
+    setItem(BACKUP_STORAGE_KEY, JSON.stringify(saved));
+    setBackup(backupSummary(saved));
+  }
+
+  // Puts a whole program and its data in place of the current ones.
+  function switchProgram(next, data) {
+    setItem(PROGRAM_STORAGE_KEY, JSON.stringify(next));
+    setProgram(next);
+    setHasImportedProgram(true);
+    setLogs(data.logs);
+    setSkips(data.skips);
+    setExSkips(data.exSkips);
+    setNotes(data.notes);
+    setWarmups(data.warmups);
+    setDrafts({});
+    setLoadDrafts({});
+    setActiveIdx(0);
+    const loc = firstUnresolvedLocation(next, data.logs, data.skips, data.exSkips);
+    setSelectedWeekIdx(loc.weekIdx);
+    setSelectedDayIdx(loc.dayIdx);
+    const rest = next.weeks[loc.weekIdx].days[loc.dayIdx].exercises[0].rest;
+    setTimer({ status: 'idle', remaining: rest, total: rest });
+    setScreen('program');
+  }
+
+  function applyImport(incoming) {
+    if (hasUserData()) saveBackup();
+    storeSource(incoming);
+    switchProgram(incoming.parsed, { logs: {}, skips: {}, exSkips: {}, notes: {}, warmups: {} });
+    setPendingImport(null);
+  }
+
+  // Swaps with the current program, so a restore can be undone the same way.
+  function restoreBackup() {
+    const saved = loadStoredJson(BACKUP_STORAGE_KEY);
+    if (!saved) return;
+    saveBackup();
+    storeSource(saved);
+    switchProgram(saved.program, saved);
+    setImportError(null);
+    setExportError(null);
   }
 
   async function exportProgramFile() {
@@ -488,7 +587,6 @@ export default function App() {
         actual: isSkipped ? 'SKIPPED' : e.sets.length + ' sets · ' + Object.keys(lg).sort().map((k) => lg[k].reps).join('/') + ' reps',
         isDone: done,
         isSkipped,
-        rest: mmss(e.rest),
         short: !isSkipped && done && act < tgt,
         delta: (act - tgt) + ' reps',
         open: () => openEx(i),
@@ -535,12 +633,14 @@ export default function App() {
   const activeEx = selExercises[safeActiveIdx];
   const activeNotes = (notes[selDayKey] || {})[safeActiveIdx] || {};
   const activeIsSkipped = !!(exSkips[selDayKey] || {})[safeActiveIdx];
+  const lastTime = lastPerformance(activeEx.name, selDayKey, program, logs, sheetHistory);
   const setRows = activeEx.sets.map((t, k) => {
     const no = k + 1;
     const lg = logsOf(selDayKey, safeActiveIdx)[no];
     const nextNo = Object.keys(logsOf(selDayKey, safeActiveIdx)).length + 1;
     const actual = draftFor(safeActiveIdx, no);
     const short = !!lg && actual < t.reps;
+    const lastSet = lastTime && lastTime.sets[no];
     const rir = lg ? lg.rir : undefined;
     const load = loadFor(safeActiveIdx, no);
     return {
@@ -549,6 +649,7 @@ export default function App() {
       loadChanged: load !== t.load,
       targetText: t.reps + ' × ' + loadTxt(t.load) + ' · RIR ' + t.rir,
       targetReps: t.reps,
+      lastText: lastSet ? lastSet.reps + ' × ' + loadTxt(lastSet.load) + (lastSet.rir == null ? '' : ' · RIR ' + lastSet.rir) : null,
       actual,
       isLogged: !!lg,
       isActive: !lg && no === nextNo,
@@ -567,8 +668,7 @@ export default function App() {
   const ex = {
     name: activeEx.name,
     note: activeEx.note,
-    pos: (safeActiveIdx + 1) + ' / ' + selExercises.length,
-    weekDayLabel: selWeek.label + ' · DAY ' + (safeDayIdx + 1),
+    lastDate: lastTime && lastTime.date ? lastTime.date.split('-').reverse().slice(0, 2).join('/') : '',
     setCount: String(activeEx.sets.length),
     repRange: range(repsSet),
     loadRange: loadsSet[0] == null ? 'BW' : range(loadsSet),
@@ -790,6 +890,11 @@ export default function App() {
             hasImportedProgram={hasImportedProgram}
             onExportFile={exportProgramFile}
             exportError={exportError}
+            pendingImport={pendingImport && { name: pendingImport.name, loggedSets: countLoggedSets(logs), currentName: getItem(SOURCE_NAME_STORAGE_KEY) }}
+            confirmImport={() => applyImport(pendingImport)}
+            cancelImport={() => setPendingImport(null)}
+            backup={backup}
+            restoreBackup={restoreBackup}
             goToday={goToday}
             goHistory={goHistory}
           />

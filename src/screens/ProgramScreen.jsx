@@ -8,6 +8,32 @@ import { DayStrip, WeekStrip } from './ui';
 
 const tableCols = { display: 'grid', gridTemplateColumns: '44px repeat(3, minmax(0, 1fr))' };
 
+function ConfirmImport({ pending, onConfirm, onCancel }) {
+  const stop = (e) => e.stopPropagation();
+  const btn = { flex: 1, height: 46, borderRadius: 23, fontSize: 13, letterSpacing: '.05em' };
+  return (
+    <div
+      onClick={onCancel}
+      onTouchStart={stop}
+      onTouchMove={stop}
+      onTouchEnd={stop}
+      style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,.7)', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 14 }}
+    >
+      <div onClick={stop} role="alertdialog" aria-label="Sostituire la scheda?" style={{ width: '100%', maxWidth: 448, borderRadius: 36, background: 'var(--surf)', boxShadow: '0 20px 50px rgba(0,0,0,.5)', padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ fontSize: 26, fontWeight: 200 }}>Sostituire la scheda?</div>
+        <div style={{ fontSize: 14, lineHeight: '20px', textWrap: 'pretty', overflowWrap: 'anywhere' }}>
+          {pending.name} è una scheda diversa da quella attuale{pending.currentName ? ' (' + pending.currentName + ')' : ''}: si riparte da zero, senza i {pending.loggedSets} set registrati.
+        </div>
+        <div style={{ fontSize: 13, lineHeight: '18px', color: 'var(--mut)', textWrap: 'pretty' }}>I dati attuali restano in un backup, ripristinabile da questa schermata. Un altro import sostituisce il backup.</div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button onClick={onCancel} style={{ ...btn, ...pillStyle(false) }}>ANNULLA</button>
+          <button onClick={onConfirm} style={{ ...btn, ...pillStyle(true) }}>SOSTITUISCI</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ExerciseTargets({ p }) {
   return (
     <div style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '3px 0', borderTop: '1px solid var(--hair)' }}>
@@ -32,6 +58,7 @@ export default function ProgramScreen({
   programSummary, weeksStrip, trainingDays, selectedDayIdx,
   onImportFile, importError, hasImportedProgram,
   onExportFile, exportError,
+  pendingImport, confirmImport, cancelImport, backup, restoreBackup,
   goToday, goHistory,
 }) {
   const [dayIdx, setDayIdx] = useState(selectedDayIdx);
@@ -71,6 +98,11 @@ export default function ProgramScreen({
           EXPORT UPDATED XLSX
         </button>
       </div>
+      {backup && (
+        <button onClick={restoreBackup} style={{ ...pillStyle(false), height: 44, flex: 'none', padding: '0 14px', borderRadius: 22, fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          RIPRISTINA {backup.name || 'SCHEDA PRECEDENTE'} · {backup.savedAt.split('-').reverse().join('/')}
+        </button>
+      )}
       {importError && <div style={error}>{importError}</div>}
       {exportError && <div style={error}>{exportError}</div>}
 
@@ -92,6 +124,7 @@ export default function ProgramScreen({
       </div>
 
       <TabBar screen="program" goToday={goToday} goProgram={() => {}} goHistory={goHistory} />
+      {pendingImport && <ConfirmImport pending={pendingImport} onConfirm={confirmImport} onCancel={cancelImport} />}
     </div>
   );
 }

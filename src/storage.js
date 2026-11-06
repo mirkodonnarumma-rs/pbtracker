@@ -9,7 +9,7 @@ import { Capacitor } from '@capacitor/core';
  * - Android (Capacitor): @capacitor/preferences (SharedPreferences).
  * - Plain browser: localStorage only.
  */
-const KEYS = ['gymbro.program', 'gymbro.logs', 'gymbro.skips', 'gymbro.exSkips', 'gymbro.notes', 'gymbro.warmups', 'gymbro.sourceXlsx', 'gymbro.sourceName', 'gymbro.sheetHistory'];
+const KEYS = ['gymbro.program', 'gymbro.logs', 'gymbro.skips', 'gymbro.exSkips', 'gymbro.notes', 'gymbro.warmups', 'gymbro.sourceXlsx', 'gymbro.sourceName', 'gymbro.sheetHistory', 'gymbro.timer', 'gymbro.backup'];
 const cache = {};
 let backend = null;
 

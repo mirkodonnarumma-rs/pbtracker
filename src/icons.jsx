@@ -22,14 +22,6 @@ export function ChevronRightIcon({ size = 16, stroke = 'rgba(243,242,242,.3)', s
   );
 }
 
-export function ArrowRightIcon({ size = 22, stroke = '#fff', strokeWidth = 2.5 }) {
-  return (
-    <Svg size={size} stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 12h14M13 5l7 7-7 7" />
-    </Svg>
-  );
-}
-
 export function BackIcon({ size = 22, stroke = '#f3f2f2', strokeWidth = 2.5 }) {
   return (
     <Svg size={size} stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">

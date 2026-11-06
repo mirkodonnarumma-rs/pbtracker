@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&display=swap');
-
 :root {
   --bg: #0b0a0a;
   --surf: #1c1a19;
@@ -24,7 +22,7 @@
   --warn: #f5a623;
   --warnTint: rgba(245, 166, 35, .14);
   --skip: #ff563c;
-  --font: 'Outfit', system-ui, sans-serif;
+  --font: 'Outfit Variable', system-ui, sans-serif;
 }
 
 * {

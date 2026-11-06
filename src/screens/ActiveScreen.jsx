@@ -43,6 +43,16 @@ function PanelHead({ left, leftColor, right }) {
   );
 }
 
+function LastTime({ row, date }) {
+  if (!row.lastText) return null;
+  return (
+    <div style={{ flex: 'none', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, padding: '0 6px', fontVariantNumeric: 'tabular-nums' }}>
+      <span style={{ fontSize: 11, fontWeight: 400, letterSpacing: '.04em', color: 'var(--mut)', whiteSpace: 'nowrap' }}>LAST TIME{date && ' · ' + date}</span>
+      <span style={{ fontSize: 13, fontWeight: 400, textAlign: 'right' }}>{row.lastText}</span>
+    </div>
+  );
+}
+
 function LoadRow({ row, incLoad, decLoad, setLoad }) {
   return (
     <div style={{ height: 52, flex: 'none', display: 'flex', alignItems: 'center', padding: '0 4px', borderRadius: 26, background: 'var(--surf2)', boxShadow: row.loadChanged ? 'inset 0 0 0 1.5px var(--acL)' : 'none' }}>
@@ -103,11 +113,12 @@ function RirRow({ row, setRir }) {
 const panelStyle = { flex: 1, minHeight: 0, overflowY: 'auto', borderRadius: 34, background: 'var(--surf)', padding: '12px 12px 10px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8 };
 
 // The one selected set: the set to do next, or a logged one (still editable), or a later one (read only).
-function SetPanel({ row, inc, dec, setRir, incLoad, decLoad, setLoad }) {
+function SetPanel({ row, lastDate, inc, dec, setRir, incLoad, decLoad, setLoad }) {
   if (row.isUpcoming) {
     return (
       <div className="no-scrollbar" style={{ ...panelStyle, justifyContent: 'flex-start', gap: 24 }}>
         <PanelHead left={'SET ' + row.no} leftColor="var(--mut)" right={'TARGET ' + row.targetText} />
+        <LastTime row={row} date={lastDate} />
         <Ring size={ringSize} stroke={1.6} dashed style={{ margin: 'auto' }}>
           <div style={{ fontSize: 'min(72px, 9.5dvh)', fontWeight: 200, lineHeight: 1, color: 'var(--mut)' }}>{row.actual}</div>
           <div style={{ fontSize: 11, fontWeight: 400, letterSpacing: '.08em', color: 'var(--mut)' }}>REPS</div>
@@ -122,6 +133,7 @@ function SetPanel({ row, inc, dec, setRir, incLoad, decLoad, setLoad }) {
         leftColor={row.isLogged ? 'var(--ok)' : 'var(--acL)'}
         right={'TARGET ' + row.targetText}
       />
+      <LastTime row={row} date={lastDate} />
       <LoadRow row={row} incLoad={incLoad} decLoad={decLoad} setLoad={setLoad} />
       <RepsDial row={row} inc={inc} dec={dec} />
       <RirRow row={row} setRir={setRir} />
@@ -400,6 +412,7 @@ export default function ActiveScreen({
       ) : (
         <SetPanel
           row={row}
+          lastDate={ex.lastDate}
           inc={() => inc(row.no)}
           dec={() => dec(row.no)}
           setRir={logRir}
