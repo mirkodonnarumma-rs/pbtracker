@@ -57,7 +57,8 @@ export function TodayTabIcon({ size = 19, stroke = 'currentColor', strokeWidth =
 export function ProgramTabIcon({ size = 19, stroke = 'currentColor', strokeWidth = 2.2 }) {
   return (
     <Svg size={size} stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4" />
+      <rect x="3" y="5" width="18" height="16" rx="4" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
     </Svg>
   );
 }

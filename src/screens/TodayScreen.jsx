@@ -1,5 +1,49 @@
 import { CheckIcon, ChevronRightIcon } from '../icons';
 import TabBar from './TabBar';
+import pillStyle from './pillStyle';
+import { DayStrip, Ring, WeekStrip } from './ui';
+
+const ellipsis = { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+
+function ExerciseRow({ row }) {
+  return (
+    <button
+      onClick={row.open}
+      style={{
+        flex: '1 1 0', minHeight: 44, maxHeight: 58, display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px 0 8px', borderRadius: 28, textAlign: 'left',
+        border: row.isDone ? 0 : '1px solid var(--rule)',
+        background: row.isDone ? 'var(--surf)' : 'transparent',
+        color: 'var(--mut)',
+      }}
+    >
+      {row.isDone ? (
+        <span
+          style={{
+            width: 34, height: 34, flex: 'none', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: row.isSkipped ? 'transparent' : 'rgba(79,227,176,.16)',
+            border: row.isSkipped ? '1px solid var(--ruleS)' : 0,
+          }}
+        >
+          {row.isSkipped ? <span style={{ fontSize: 15 }}>—</span> : <CheckIcon size={17} stroke="var(--ok)" strokeWidth={2} />}
+        </span>
+      ) : (
+        <span style={{ width: 34, height: 34, flex: 'none', borderRadius: '50%', border: '1px solid var(--ruleS)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 400 }}>
+          {row.idx + 1}
+        </span>
+      )}
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ ...ellipsis, fontSize: 15, lineHeight: '19px', fontWeight: 400, color: 'var(--ink)' }}>{row.name}</span>
+        <span style={{ ...ellipsis, fontSize: 12, lineHeight: '15px', fontVariantNumeric: 'tabular-nums' }}>{row.isDone ? row.actual : row.target}</span>
+      </span>
+      {row.short && (
+        <span style={{ height: 24, flex: 'none', padding: '0 8px', borderRadius: 12, border: '1px solid var(--warn)', color: 'var(--warn)', fontSize: 11, fontWeight: 400, display: 'flex', alignItems: 'center', whiteSpace: 'nowrap' }}>
+          {row.delta}
+        </span>
+      )}
+      {!row.isDone && row.open && <ChevronRightIcon stroke="var(--mut)" strokeWidth={1.5} />}
+    </button>
+  );
+}
 
 export default function TodayScreen({
   todayRows, doneCount, totalCount, dayLabel,
@@ -7,104 +51,34 @@ export default function TodayScreen({
 }) {
   const canSkip = doneCount < totalCount;
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <div style={{ padding: '8px 20px 12px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-        <div style={{ opacity: isSkipped ? .45 : 1, transition: 'opacity .15s' }}>
-          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 44, lineHeight: .92, letterSpacing: '-.025em' }}>{dayLabel}</div>
-          <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.1em', color: 'var(--mut)', marginTop: 8 }}>
-            {isSkipped ? 'SKIPPED' : doneCount + ' OF ' + totalCount + ' EXERCISES LOGGED'}
-          </div>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8, minHeight: 0, padding: 8 + 'px 16px' }}>
+      <div style={{ height: 56, flex: 'none', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <Ring size={56} pct={isSkipped ? 0 : (doneCount / totalCount) * 100} stroke={8} hot dashed={isSkipped} label={doneCount + ' esercizi su ' + totalCount}>
+          {!isSkipped && <span style={{ fontSize: 14, fontWeight: 400 }}>{doneCount}/{totalCount}</span>}
+        </Ring>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ ...ellipsis, fontSize: 30, fontWeight: 200, lineHeight: 1.1, letterSpacing: '-.01em', opacity: isSkipped ? .6 : 1 }}>{dayLabel}</div>
+          {isSkipped
+            ? <div style={{ fontSize: 12, fontWeight: 500, letterSpacing: '.06em', color: 'var(--acL)', marginTop: 2 }}>SKIPPED</div>
+            : <div style={{ fontSize: 12, color: 'var(--mut)', marginTop: 2 }}>{doneCount} of {totalCount} exercises logged</div>}
         </div>
         {canSkip && (
-          <button
-            onClick={onToggleSkip}
-            style={{
-              flex: 'none', marginTop: 6, height: 32, padding: '0 12px', cursor: 'pointer',
-              fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 11, letterSpacing: '.1em',
-              border: '2px solid ' + (isSkipped ? 'var(--acL)' : 'var(--rule)'),
-              background: isSkipped ? 'var(--acL)' : 'transparent',
-              color: isSkipped ? '#fff' : 'var(--mut)',
-            }}
-          >
-            {isSkipped ? 'SKIPPED' : 'SKIP DAY'}
+          <button onClick={onToggleSkip} style={{ ...pillStyle(isSkipped), height: 44, flex: 'none', padding: '0 14px', borderRadius: 22, fontSize: 13 }}>
+            {isSkipped ? 'Skipped' : 'Skip day'}
           </button>
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: 2, padding: '0 20px 10px', overflowX: 'auto' }}>
-        {weeksStrip.map((w) => (
-          <div
-            key={w.key}
-            onClick={w.onClick}
-            style={{
-              flex: '1 0 44px', height: 38, cursor: 'pointer',
-              border: w.isSelected ? 'none' : '2px solid var(--rule)',
-              background: w.isSelected ? 'var(--ac)' : 'transparent',
-              display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingLeft: 5,
-            }}
-          >
-            <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, color: w.isSelected ? '#fff' : 'var(--mut2)' }}>{w.label}</span>
-            {w.sub && <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.02em', color: 'var(--mut)' }}>{w.sub}</span>}
-          </div>
-        ))}
-      </div>
+      <WeekStrip weeks={weeksStrip} />
+      {daysStrip.length > 1 && <DayStrip days={daysStrip} />}
 
-      {daysStrip.length > 1 && (
-        <div style={{ display: 'flex', gap: 2, padding: '0 20px 14px' }}>
-          {daysStrip.map((d) => (
-            <div
-              key={d.key}
-              onClick={d.onClick}
-              style={{
-                flex: 1, height: 28, cursor: 'pointer',
-                border: d.isSelected ? 'none' : '2px solid var(--ruleS)',
-                background: d.isSelected ? 'var(--acD)' : 'transparent',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}
-            >
-              <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 11, color: d.isSelected ? '#fff' : 'var(--mut2)' }}>{d.label}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div style={{ height: 2, background: 'var(--ruleS)' }} />
-      <div style={{ flex: 1, overflow: 'auto', minHeight: 0, opacity: isSkipped ? .45 : 1, transition: 'opacity .15s' }}>
-        {todayRows.map((row) => {
-          if (row.isDone) {
-            return (
-              <div key={row.idx} onClick={row.open} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '13px 20px', cursor: row.open ? 'pointer' : 'default', borderBottom: '2px solid var(--rule)' }}>
-                <div style={{ width: 26, height: 26, border: '2px solid var(--mut)', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {row.isSkipped ? <span style={{ fontWeight: 800, fontSize: 14, color: 'var(--mut)' }}>—</span> : <CheckIcon />}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16, color: 'var(--mut)' }}>{row.name}</div>
-                  <div style={{ fontSize: 12, color: 'var(--mut2)', fontVariantNumeric: 'tabular-nums', letterSpacing: '.04em', marginTop: 2 }}>{row.actual}</div>
-                </div>
-                {row.short && (
-                  <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 12, color: 'var(--acL)', border: '2px solid var(--acD)', padding: '2px 6px', fontVariantNumeric: 'tabular-nums' }}>
-                    {row.delta}
-                  </span>
-                )}
-              </div>
-            );
-          }
-          return (
-            <div key={row.idx} onClick={row.open} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '13px 20px', cursor: row.open ? 'pointer' : 'default', borderBottom: '2px solid var(--rule)' }}>
-              <div style={{ width: 26, fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 13, color: 'var(--mut2)', flex: 'none' }}>{row.n}</div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16 }}>{row.name}</div>
-                <div style={{ fontSize: 12, color: 'var(--mut)', fontVariantNumeric: 'tabular-nums', letterSpacing: '.04em', marginTop: 2 }}>{row.target}</div>
-              </div>
-              {row.open && <ChevronRightIcon />}
-            </div>
-          );
-        })}
+      <div className="no-scrollbar" style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4, opacity: isSkipped ? .55 : 1, transition: 'opacity .15s' }}>
+        {todayRows.map((row) => <ExerciseRow key={row.idx} row={row} />)}
       </div>
 
       {programComplete && (
-        <div style={{ borderTop: '2px solid var(--ruleS)', height: 74, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surf)' }}>
-          <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 17, letterSpacing: '.1em', color: 'var(--mut)' }}>PROGRAM COMPLETE</span>
+        <div style={{ height: 40, flex: 'none', borderRadius: 20, background: 'var(--surf2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 500, letterSpacing: '.08em' }}>
+          PROGRAM COMPLETE
         </div>
       )}
       <TabBar screen="today" goToday={() => {}} goProgram={goProgram} goHistory={goHistory} />

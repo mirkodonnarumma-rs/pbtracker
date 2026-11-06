@@ -1,104 +1,126 @@
 import { useState } from 'react';
 import { ChevronRightIcon } from '../icons';
 import TabBar from './TabBar';
+import { Ring } from './ui';
 
-function HistoryEntry({ h }) {
-  const [open, setOpen] = useState(false);
-  const canExpand = h.exercises.some((ex) => ex.detail);
+const STATUS_TEXT = { PARTIAL: 'var(--warn)', SKIPPED: 'var(--skip)' };
+
+function summaryOf(h) {
+  const volume = h.volumePct != null ? h.volumePct + '%' : '';
+  const status = h.status && h.status !== h.date ? h.status : '';
+  return [volume, status].filter(Boolean).join(' · ');
+}
+
+function SubTag({ children }) {
+  return <span style={{ flex: 'none', fontSize: 10, lineHeight: '14px', fontWeight: 400, color: 'var(--mut)', padding: '0 5px', borderRadius: 8, border: '1px solid var(--ruleS)' }}>{children}</span>;
+}
+
+function HistoryRow({ h, first, onOpen }) {
+  const canOpen = h.exercises.some((ex) => ex.detail);
   return (
-    <div style={{ borderBottom: '2px solid var(--rule)' }}>
-      <div
-        onClick={canExpand ? () => setOpen((o) => !o) : undefined}
-        style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '13px 20px 8px', cursor: canExpand ? 'pointer' : 'default' }}
-      >
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {h.dotColor && <span style={{ width: 9, height: 9, borderRadius: '50%', background: h.dotColor, flex: 'none' }} />}
-          <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 15 }}>{h.label}</span>
-          <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.1em', color: 'var(--mut)', border: '2px solid var(--rule)', padding: '1px 5px' }}>{h.sub}</span>
-        </span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.1em', color: 'var(--mut)', fontVariantNumeric: 'tabular-nums' }}>{h.date}</span>
-          {canExpand && (
-            <span style={{ display: 'flex', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }}>
-              <ChevronRightIcon stroke="rgba(243,242,242,.5)" />
-            </span>
-          )}
-        </span>
-      </div>
-      <div style={{ display: 'flex', gap: 6, padding: '0 20px 14px', fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
-        {h.volumePct != null && (
-          <>
-            <span style={{ color: 'var(--mut)' }}>VOLUME</span>
-            <span style={{ fontWeight: 700, color: h.volumePct <= 50 ? 'var(--acL)' : 'var(--ok)' }}>{h.volumePct}%</span>
-          </>
-        )}
-        {h.status && h.status !== h.date && (
-          <span style={{ color: 'var(--mut)' }}>{h.volumePct != null ? '· ' : ''}{h.status}</span>
-        )}
-      </div>
-      {canExpand && open && (
-        <div style={{ padding: '0 20px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <button
+      onClick={canOpen ? onOpen : undefined}
+      style={{ width: '100%', height: 44, flex: 'none', border: 0, borderTop: first ? 0 : '1px solid rgba(246,242,255,.1)', background: 'transparent', display: 'flex', alignItems: 'center', gap: 7, textAlign: 'left', fontVariantNumeric: 'tabular-nums', cursor: canOpen ? 'pointer' : 'default' }}
+    >
+      <Ring size={26} stroke={12} pct={h.volumePct ?? 100} color={h.dotColor} />
+      <span style={{ minWidth: 0, fontSize: 13.5, fontWeight: 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.label}</span>
+      <SubTag>{h.sub}</SubTag>
+      <span style={{ flex: '1 0 auto', textAlign: 'right', fontSize: 12, color: STATUS_TEXT[h.status] || 'var(--mut)', whiteSpace: 'nowrap' }}>{summaryOf(h)}</span>
+      {h.status !== h.date && <span style={{ flex: 'none', fontSize: 11, color: 'var(--mut)' }}>{h.date}</span>}
+    </button>
+  );
+}
+
+// A session's exercises, on a sheet over the list so the list itself never grows.
+function SessionSheet({ h, onClose }) {
+  const stop = (e) => e.stopPropagation();
+  return (
+    <div
+      onClick={onClose}
+      onTouchStart={stop}
+      onTouchMove={stop}
+      onTouchEnd={stop}
+      style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(5,3,12,.65)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center' }}
+    >
+      <div onClick={stop} className="no-scrollbar" style={{ width: '100%', maxWidth: 480, maxHeight: '92%', overflowY: 'auto', borderRadius: '40px 40px 0 0', background: 'var(--surf)', padding: '18px 18px 22px', display: 'flex', flexDirection: 'column', gap: 12, fontVariantNumeric: 'tabular-nums' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}>
+          <Ring size={56} stroke={8} pct={h.volumePct ?? 100} color={h.dotColor}>
+            {h.volumePct != null && <span style={{ fontSize: 14, fontWeight: 400 }}>{h.volumePct}</span>}
+          </Ring>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ fontSize: 18, fontWeight: 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.label}</span>
+              <SubTag>{h.sub}</SubTag>
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--mut)', marginTop: 2 }}>
+              {[h.volumePct != null ? 'VOLUME ' + h.volumePct + '%' : '', h.status !== h.date ? h.status : '', h.date].filter(Boolean).join(' · ')}
+            </div>
+          </div>
+          <button onClick={onClose} aria-label="Chiudi" style={{ width: 44, height: 44, flex: 'none', borderRadius: '50%', border: 0, background: 'var(--surf2)', fontSize: 22 }}>×</button>
+        </div>
+        <div>
           {h.exercises.map((ex) => (
-            <div key={ex.name} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 12 }}>
-              <span style={{ color: ex.isDone ? 'var(--ink)' : 'var(--mut)' }}>{ex.name}</span>
-              <span style={{ color: ex.isDone ? 'var(--ok)' : 'var(--acL)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', flex: 'none', textAlign: 'right' }}>
-                {ex.detail}
-              </span>
+            <div key={ex.name} style={{ padding: '6px 0', borderTop: '1px solid rgba(246,242,255,.1)' }}>
+              <div style={{ fontSize: 13.5, lineHeight: '17px', fontWeight: 400, color: ex.isDone ? 'var(--ink)' : 'var(--mut)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ex.name}</div>
+              <div style={{ fontSize: 12, lineHeight: '16px', color: ex.isDone ? 'var(--ok)' : 'var(--note)' }}>{ex.detail}</div>
             </div>
           ))}
         </div>
-      )}
+      </div>
     </div>
   );
 }
 
-function GroupSection({ group, isOpen, onToggle }) {
+function PagerButton({ onClick, label, flip }) {
   return (
-    <div style={{ borderBottom: '2px solid var(--ruleS)' }}>
-      <button
-        onClick={onToggle}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', border: 0, background: 'var(--surf)', color: 'var(--ink)', cursor: 'pointer', textAlign: 'left' }}
-      >
-        <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 16, letterSpacing: '-.01em' }}>{group.label}</span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.1em', color: 'var(--mut)' }}>{group.entries.length} {group.entries.length === 1 ? 'DAY' : 'DAYS'}</span>
-          <span style={{ display: 'flex', transform: isOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }}>
-            <ChevronRightIcon stroke="rgba(243,242,242,.5)" />
-          </span>
-        </span>
-      </button>
-      {isOpen && group.entries.map((h) => <HistoryEntry key={h.key} h={h} />)}
-    </div>
+    <button
+      onClick={onClick}
+      disabled={!onClick}
+      aria-label={label}
+      style={{ width: 44, height: 44, flex: 'none', border: 0, borderRadius: '50%', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: onClick ? 1 : .3, transform: flip ? 'scaleX(-1)' : 'none' }}
+    >
+      <ChevronRightIcon size={18} stroke="var(--ink)" strokeWidth={1.5} />
+    </button>
   );
 }
 
 export default function HistoryScreen({ historyGroups, goToday, goProgram }) {
-  const [expanded, setExpanded] = useState(() => new Set(historyGroups.length ? [historyGroups[0].key] : []));
-  const toggle = (key) => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key); else next.add(key);
-      return next;
-    });
-  };
+  const [page, setPage] = useState(0); // Groups are newest first.
+  const [openKey, setOpenKey] = useState(null);
+  const pageIdx = Math.min(page, Math.max(0, historyGroups.length - 1));
+  const group = historyGroups[pageIdx];
+  const open = group && group.entries.find((h) => h.key === openKey);
 
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <div style={{ padding: '8px 20px 12px' }}>
-        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.14em', color: 'var(--mut)' }}>TARGET VS ACTUAL</div>
-        <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 34, lineHeight: 1, letterSpacing: '-.025em', marginTop: 6 }}>HISTORY</div>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6, minHeight: 0, padding: '8px 16px' }}>
+      <div style={{ height: 36, flex: 'none', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '0 6px' }}>
+        <span style={{ fontSize: 30, fontWeight: 200, lineHeight: '36px', letterSpacing: '-.01em' }}>History</span>
+        <span style={{ fontSize: 11, fontWeight: 400, letterSpacing: '.06em', color: 'var(--mut)' }}>TARGET VS ACTUAL</span>
       </div>
-      <div style={{ flex: 1, overflow: 'auto', minHeight: 0, borderTop: '2px solid var(--ruleS)' }}>
-        {historyGroups.length === 0 && (
-          <div style={{ padding: '24px 20px', fontSize: 13, color: 'var(--mut)', textWrap: 'pretty' }}>
-            Nessuna sessione ancora. Registra un giorno o importa una scheda con il foglio Log compilato.
+
+      {!group && (
+        <div style={{ flex: 'none', borderRadius: 26, border: '1px solid var(--rule)', padding: '14px 18px', fontSize: 13.5, color: 'var(--mut)', textWrap: 'pretty' }}>
+          Nessuna sessione ancora. Registra un giorno o importa una scheda con il foglio Log compilato.
+        </div>
+      )}
+      {group && (
+        <div style={{ height: 44, flex: 'none', display: 'flex', alignItems: 'center', borderRadius: 22, background: 'var(--surf2)' }}>
+          <PagerButton flip label="Mese precedente" onClick={pageIdx < historyGroups.length - 1 ? () => setPage(pageIdx + 1) : null} />
+          <div style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: 14, fontWeight: 400 }}>
+            {group.label} <span style={{ fontSize: 12, fontWeight: 300, color: 'var(--mut)' }}>· {group.entries.length} {group.entries.length === 1 ? 'DAY' : 'DAYS'}</span>
           </div>
-        )}
-        {historyGroups.map((g) => (
-          <GroupSection key={g.key} group={g} isOpen={expanded.has(g.key)} onToggle={() => toggle(g.key)} />
-        ))}
-      </div>
+          <PagerButton label="Mese successivo" onClick={pageIdx > 0 ? () => setPage(pageIdx - 1) : null} />
+        </div>
+      )}
+      {group && (
+        <div className="no-scrollbar" style={{ flex: '0 1 auto', minHeight: 0, overflowY: 'auto', borderRadius: 30, background: 'var(--surf)', padding: '0 12px', display: 'flex', flexDirection: 'column' }}>
+          {group.entries.map((h, i) => <HistoryRow key={h.key} h={h} first={i === 0} onOpen={() => setOpenKey(h.key)} />)}
+        </div>
+      )}
+
+      <div style={{ flex: 1 }} />
       <TabBar screen="history" goToday={goToday} goProgram={goProgram} goHistory={() => {}} />
+      {open && <SessionSheet h={open} onClose={() => setOpenKey(null)} />}
     </div>
   );
 }

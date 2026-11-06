@@ -548,6 +548,7 @@ export default function App() {
       load,
       loadChanged: load !== t.load,
       targetText: t.reps + ' × ' + loadTxt(t.load) + ' · RIR ' + t.rir,
+      targetReps: t.reps,
       actual,
       isLogged: !!lg,
       isActive: !lg && no === nextNo,
@@ -583,18 +584,35 @@ export default function App() {
     isIdle: timer.status === 'idle',
     isSuggest: timer.status === 'suggest',
     isCounting: timer.status === 'running' || timer.status === 'paused',
+    isPaused: timer.status === 'paused',
     isDone: timer.status === 'done',
     label: mmss(timer.remaining),
     hint: timer.status === 'paused' ? 'PAUSED · TAP TO RESUME' : 'TAP TO PAUSE',
     pct: (timer.remaining / timer.total) * 100,
   };
 
+  // Consecutive sets with the same target share one line, labelled "1–3".
+  function groupSets(sets) {
+    const groups = [];
+    sets.forEach((x, k) => {
+      const last = groups[groups.length - 1];
+      if (last && last.x.reps === x.reps && last.x.load === x.load && last.x.rir === x.rir) last.to = k + 1;
+      else groups.push({ x, from: k + 1, to: k + 1 });
+    });
+    return groups.map(({ x, from, to }) => ({
+      sets: from === to ? String(from) : from + '–' + to,
+      reps: String(x.reps),
+      load: loadTxt(x.load),
+      rir: String(x.rir),
+    }));
+  }
+
   function buildProgramTable(exercises) {
     return exercises.map((e) => ({
       name: e.name,
       rest: mmss(e.rest),
       varies: new Set(e.sets.map((x) => x.load + '/' + x.rir)).size > 1,
-      rows: e.sets.map((x, k) => ({ no: k + 1, reps: String(x.reps), load: loadTxt(x.load), rir: String(x.rir) })),
+      groups: groupSets(e.sets),
     }));
   }
 
@@ -626,7 +644,7 @@ export default function App() {
   }
 
   const STATUS_LABEL = { done: 'DONE', partial: 'PARTIAL', skipped: 'SKIPPED' };
-  const STATUS_COLOR = { done: 'var(--ok)', partial: 'var(--warn)', skipped: 'var(--acL)' };
+  const STATUS_COLOR = { done: 'var(--ok)', partial: 'var(--warn)', skipped: 'var(--skip)' };
 
   // History: one session per non-pending app day plus each Log session of the imported xlsx (minus
   // those the app also has, same date + day — e.g. after re-importing an exported file), newest
@@ -721,7 +739,7 @@ export default function App() {
             todayRows={todayRows}
             doneCount={doneCount}
             totalCount={selExercises.length}
-            dayLabel={'DAY ' + (safeDayIdx + 1)}
+            dayLabel={selDay.label}
             weeksStrip={weeksStrip}
             daysStrip={daysStrip}
             programComplete={programComplete}
@@ -766,6 +784,7 @@ export default function App() {
             programSummary={programSummary}
             weeksStrip={weeksStrip}
             trainingDays={trainingDays}
+            selectedDayIdx={safeDayIdx}
             onImportFile={importProgramFile}
             importError={importError}
             hasImportedProgram={hasImportedProgram}
