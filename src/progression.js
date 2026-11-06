@@ -1,0 +1,41 @@
+const nameKey = (name) => (name || '').trim().toLowerCase();
+
+const isBetter = (a, b) => (a.load || 0) > (b.load || 0) || ((a.load || 0) === (b.load || 0) && a.reps > b.reps);
+
+/**
+ * How each exercise went over time, from the app's logs and the imported xlsx's Log sheet. One entry per
+ * exercise, by name: { name, unit: 'kg' | 'reps', points: [{ date: 'yyyy-mm-dd', value, load, reps, rir }] },
+ * oldest first, with one point per date: the top set of that date (highest load, then most reps). `value`
+ * is the load, or the reps for an exercise never done with a load. Sets without a date are left out.
+ */
+export default function progression(program, logs, sheetHistory) {
+  const byName = new Map();
+  const add = (name, date, set) => {
+    if (!date || typeof date !== 'string' || set.reps == null) return;
+    const key = nameKey(name);
+    if (!byName.has(key)) byName.set(key, { name: name.trim(), byDate: new Map() });
+    const { byDate } = byName.get(key);
+    const best = byDate.get(date);
+    if (!best || isBetter(set, best)) byDate.set(date, { date, ...set });
+  };
+
+  program.weeks.forEach((week) => week.days.forEach((day) => {
+    const dayLogs = logs[week.key + '|' + day.key] || {};
+    day.exercises.forEach((ex, i) => {
+      Object.entries(dayLogs[i] || {}).forEach(([no, l]) => {
+        const target = ex.sets[no - 1];
+        add(ex.name, l.date, { reps: l.reps, rir: l.rir, load: l.load !== undefined ? l.load : target ? target.load : null });
+      });
+    });
+  }));
+  sheetHistory.forEach((session) => session.sets.forEach((s) => {
+    add(s.exercise, session.date, { reps: s.reps, rir: s.rir, load: s.load });
+  }));
+
+  return [...byName.values()].map(({ name, byDate }) => {
+    const all = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+    const unit = all.some((p) => p.load > 0) ? 'kg' : 'reps';
+    const points = (unit === 'kg' ? all.filter((p) => p.load > 0) : all).map((p) => ({ ...p, value: unit === 'kg' ? p.load : p.reps }));
+    return { name, unit, points };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}

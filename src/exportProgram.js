@@ -1,5 +1,5 @@
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
-import { dayStatus } from './exercises';
+import { dayStatus } from './exercises.js';
 
 /**
  * Writes the sets of every completed day into the "Log" sheet of the originally imported xlsx and

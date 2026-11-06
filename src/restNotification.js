@@ -1,8 +1,9 @@
 import { Capacitor } from '@capacitor/core';
 
-// On Android the end of a rest is an exact system alarm with a notification, so it sounds with the
-// screen locked or the app in the background, when the web view's timers don't run. Elsewhere this
-// does nothing and restSound.js is the only signal.
+// The end of a rest is a system notification, so it sounds with the screen locked or the app in the
+// background, when the web view's timers don't run: an exact alarm on Android, a local notification
+// through the native shell on iOS. Elsewhere this does nothing and restSound.js is the only signal.
+// On iOS `armed` stays false: the system shows nothing while the app is open, so the chime still plays.
 const NOTIFICATION_ID = 1;
 const CHANNEL_ID = 'rest-timer';
 
@@ -35,6 +36,11 @@ async function schedule(LocalNotifications, endsAt) {
 // Replaces whatever is pending or showing with an alert at `endsAt`, or just clears it when null.
 // Calls run in order, so a quick pause/resume can't leave a stale alarm behind.
 export function syncRestNotification(endsAt) {
+  const ios = window.webkit?.messageHandlers?.gymbroRest;
+  if (ios) {
+    ios.postMessage({ endsAt });
+    return;
+  }
   if (Capacitor.getPlatform() !== 'android') return;
   queue = queue.then(async () => {
     armed = false;

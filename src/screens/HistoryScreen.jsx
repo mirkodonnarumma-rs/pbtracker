@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ChevronRightIcon } from '../icons';
+import ProgressView from './ProgressView';
 import TabBar from './TabBar';
+import pillStyle from './pillStyle';
 import { Ring } from './ui';
 
 const STATUS_TEXT = { PARTIAL: 'var(--warn)', SKIPPED: 'var(--skip)' };
@@ -84,7 +86,8 @@ function PagerButton({ onClick, label, flip }) {
   );
 }
 
-export default function HistoryScreen({ historyGroups, goToday, goProgram }) {
+export default function HistoryScreen({ historyGroups, progress, goToday, goProgram }) {
+  const [view, setView] = useState('sessions');
   const [page, setPage] = useState(0); // Groups are newest first.
   const [openKey, setOpenKey] = useState(null);
   const pageIdx = Math.min(page, Math.max(0, historyGroups.length - 1));
@@ -93,17 +96,25 @@ export default function HistoryScreen({ historyGroups, goToday, goProgram }) {
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6, minHeight: 0, padding: '8px 16px' }}>
-      <div style={{ height: 36, flex: 'none', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '0 6px' }}>
-        <span style={{ fontSize: 30, fontWeight: 200, lineHeight: '36px', letterSpacing: '-.01em' }}>History</span>
-        <span style={{ fontSize: 11, fontWeight: 400, letterSpacing: '.06em', color: 'var(--mut)' }}>TARGET VS ACTUAL</span>
+      <div style={{ height: 44, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingLeft: 6 }}>
+        <div>
+          <div style={{ fontSize: 28, fontWeight: 200, lineHeight: '30px', letterSpacing: '-.01em' }}>History</div>
+          <div style={{ fontSize: 10, fontWeight: 400, lineHeight: '12px', letterSpacing: '.06em', color: 'var(--mut)' }}>TARGET VS ACTUAL</div>
+        </div>
+        <div style={{ height: 44, display: 'flex', gap: 4 }}>
+          {[['sessions', 'Sessions'], ['progress', 'Progress']].map(([key, label]) => (
+            <button key={key} onClick={() => setView(key)} aria-pressed={view === key} style={{ ...pillStyle(view === key), padding: '0 12px', borderRadius: 22, fontSize: 12.5 }}>{label}</button>
+          ))}
+        </div>
       </div>
 
-      {!group && (
+      {view === 'progress' && <ProgressView exercises={progress} />}
+      {view === 'sessions' && !group && (
         <div style={{ flex: 'none', borderRadius: 26, border: '1px solid var(--rule)', padding: '14px 18px', fontSize: 13.5, color: 'var(--mut)', textWrap: 'pretty' }}>
           Nessuna sessione ancora. Registra un giorno o importa una scheda con il foglio Log compilato.
         </div>
       )}
-      {group && (
+      {view === 'sessions' && group && (
         <div style={{ height: 44, flex: 'none', display: 'flex', alignItems: 'center', borderRadius: 22, background: 'var(--surf2)' }}>
           <PagerButton flip label="Mese precedente" onClick={pageIdx < historyGroups.length - 1 ? () => setPage(pageIdx + 1) : null} />
           <div style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: 14, fontWeight: 400 }}>
@@ -112,14 +123,15 @@ export default function HistoryScreen({ historyGroups, goToday, goProgram }) {
           <PagerButton label="Mese successivo" onClick={pageIdx > 0 ? () => setPage(pageIdx - 1) : null} />
         </div>
       )}
-      {group && (
+      {view === 'sessions' && group && (
         <div className="no-scrollbar" style={{ flex: '0 1 auto', minHeight: 0, overflowY: 'auto', borderRadius: 30, background: 'var(--surf)', padding: '0 12px', display: 'flex', flexDirection: 'column' }}>
           {group.entries.map((h, i) => <HistoryRow key={h.key} h={h} first={i === 0} onOpen={() => setOpenKey(h.key)} />)}
         </div>
       )}
 
-      <div style={{ flex: 1 }} />
-      <TabBar screen="history" goToday={goToday} goProgram={goProgram} goHistory={() => {}} />
+      <div style={{ marginTop: 'auto', flex: 'none' }}>
+        <TabBar screen="history" goToday={goToday} goProgram={goProgram} goHistory={() => {}} />
+      </div>
       {open && <SessionSheet h={open} onClose={() => setOpenKey(null)} />}
     </div>
   );

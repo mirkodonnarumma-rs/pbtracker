@@ -1,6 +1,7 @@
 import SwiftUI
 import WebKit
 import UniformTypeIdentifiers
+import UserNotifications
 
 /// Hosts the bundled Vite build in a WKWebView.
 ///
@@ -21,6 +22,8 @@ struct WebView: UIViewRepresentable {
         config.userContentController.add(store, name: "gymbroStore")
         let share = ShareHandler()
         config.userContentController.add(share, name: "gymbroShare")
+        config.userContentController.add(ScreenAwakeHandler(), name: "gymbroScreen")
+        config.userContentController.add(RestNotifier(), name: "gymbroRest")
 
         let webView = WKWebView(frame: .zero, configuration: config)
         share.webView = webView
@@ -110,6 +113,47 @@ final class NativeStore: NSObject, WKScriptMessageHandler {
         store[key] = value
         if let data = try? JSONSerialization.data(withJSONObject: store) {
             try? data.write(to: fileURL, options: .atomic)
+        }
+    }
+}
+
+/// Keeps the screen on while the web app asks for it (see src/keepAwake.js).
+/// Called as `window.webkit.messageHandlers.gymbroScreen.postMessage({ awake })`.
+final class ScreenAwakeHandler: NSObject, WKScriptMessageHandler {
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let awake = body["awake"] as? Bool else { return }
+        UIApplication.shared.isIdleTimerDisabled = awake
+    }
+}
+
+/// Keeps a local notification in sync with the rest timer, so its end sounds with the screen locked
+/// (see src/restNotification.js). iOS asks for permission the first time a rest starts.
+/// Called as `window.webkit.messageHandlers.gymbroRest.postMessage({ endsAt })`: milliseconds since
+/// the epoch, or null to just cancel.
+final class RestNotifier: NSObject, WKScriptMessageHandler {
+    private static let identifier = "rest-timer"
+    private var latest = 0
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any] else { return }
+        latest += 1
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [Self.identifier])
+        center.removeDeliveredNotifications(withIdentifiers: [Self.identifier])
+        guard let endsAt = body["endsAt"] as? Double else { return }
+        let delay = endsAt / 1000 - Date().timeIntervalSince1970
+        guard delay > 0 else { return }
+        let request = latest
+        Task {
+            let center = UNUserNotificationCenter.current()
+            guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true,
+                  request == latest else { return } // A newer call replaced this one meanwhile.
+            let content = UNMutableNotificationContent()
+            content.title = "Recupero finito"
+            content.body = "Inizia il prossimo set."
+            content.sound = .default
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: Self.identifier, content: content, trigger: trigger))
         }
     }
 }

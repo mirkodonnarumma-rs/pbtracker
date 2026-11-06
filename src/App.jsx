@@ -4,9 +4,13 @@ import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, day
 import { parseProgramXlsx, parseSheetHistory } from './importProgram';
 import { buildUpdatedWorkbook, isoToday } from './exportProgram';
 import { getItem, setItem } from './storage';
-import { primeRestSound, playRestSound } from './restSound';
-import { syncRestNotification, isRestNotificationArmed } from './restNotification';
+import { primeRestSound } from './restSound';
+import buildHistoryGroups from './history';
 import lastPerformance from './lastPerformance';
+import nextWeek from './nextWeek';
+import progression from './progression';
+import { setKeepAwake } from './keepAwake';
+import useRestTimer from './useRestTimer';
 import useSwipeNav from './useSwipeNav';
 import TodayScreen from './screens/TodayScreen';
 import ActiveScreen from './screens/ActiveScreen';
@@ -29,7 +33,6 @@ const TIMER_STORAGE_KEY = 'gymbro.timer';
 const TIMER_MAX_AGE_MS = 60 * 60 * 1000;
 // Everything the last import of a different program replaced, restorable from the Program screen.
 const BACKUP_STORAGE_KEY = 'gymbro.backup';
-const MONTHS_IT = ['GENNAIO', 'FEBBRAIO', 'MARZO', 'APRILE', 'MAGGIO', 'GIUGNO', 'LUGLIO', 'AGOSTO', 'SETTEMBRE', 'OTTOBRE', 'NOVEMBRE', 'DICEMBRE'];
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 function bytesToBase64(bytes) {
@@ -185,8 +188,8 @@ export default function App() {
     setItem(WARMUPS_STORAGE_KEY, JSON.stringify(warmups));
   }, [warmups]);
 
-  // Repeating (week-less) programs: once every day of the last week is done or skipped,
-  // append a fresh copy of the template week so training can continue indefinitely.
+  // Repeating (week-less) programs: once every day of the last week is done or skipped, append
+  // another one, carrying over the loads actually used, so training can continue indefinitely.
   useEffect(() => {
     if (!program.repeat) return;
     const last = program.weeks[program.weeks.length - 1];
@@ -196,8 +199,7 @@ export default function App() {
       return s === 'done' || s === 'skipped';
     });
     if (!resolved) return;
-    const wk = 'W' + (program.weeks.length + 1);
-    const next = { ...program, weeks: [...program.weeks, { ...program.weeks[0], key: wk, label: wk }] };
+    const next = { ...program, weeks: [...program.weeks, nextWeek(program, logs)] };
     setItem(PROGRAM_STORAGE_KEY, JSON.stringify(next));
     setProgram(next);
   }, [program, logs, skips, exSkips]);
@@ -214,26 +216,7 @@ export default function App() {
   const [activeIdx, setActiveIdx] = useState(() => (restSession ? restSession.activeIdx : firstOpenIdxIn(liveExercises, liveDayLogs, exSkips[liveDayKey])));
   const [drafts, setDrafts] = useState({});
   const [loadDrafts, setLoadDrafts] = useState({});
-  const [timer, setTimer] = useState(() => (restSession ? restSession.timer : { status: 'idle', remaining: liveExercises[activeIdx].rest, total: liveExercises[activeIdx].rest }));
-
-  useEffect(() => {
-    // Counts against the end time, not ticks: timers are throttled while the app is in the background.
-    const t = setInterval(() => {
-      setTimer((prev) => {
-        if (prev.status !== 'running') return prev;
-        const r = Math.ceil((prev.endsAt - Date.now()) / 1000);
-        if (r === prev.remaining) return prev;
-        return { ...prev, remaining: Math.max(0, r), status: r <= 0 ? 'done' : 'running' };
-      });
-    }, 250);
-    return () => clearInterval(t);
-  }, []);
-
-  useEffect(() => {
-    if (timer.status === 'running') syncRestNotification(timer.endsAt);
-    else if (timer.status !== 'done') syncRestNotification(null);
-    else if (!isRestNotificationArmed()) playRestSound();
-  }, [timer.status, timer.endsAt]);
+  const { timer, setTimer, startRest, toggleRest } = useRestTimer(() => (restSession ? restSession.timer : { status: 'idle', remaining: liveExercises[activeIdx].rest, total: liveExercises[activeIdx].rest }));
 
   // What a restart needs of the rest. A running timer leaves out `remaining`, recomputed from `endsAt`,
   // so this changes on state changes, not on every tick, and storage isn't written each second.
@@ -254,15 +237,11 @@ export default function App() {
     return () => document.removeEventListener('pointerdown', primeRestSound);
   }, [restSession]);
 
-  function startRest() {
-    primeRestSound();
-    setTimer((t) => ({ ...t, status: 'running', endsAt: Date.now() + t.remaining * 1000 }));
-  }
-
-  function toggleRest() {
-    if (timer.status === 'running') setTimer((t) => ({ ...t, status: 'paused' }));
-    else startRest();
-  }
+  // The screen stays on while on an exercise or during a rest.
+  const keepAwake = screen === 'active' || timer.status === 'running';
+  useEffect(() => {
+    setKeepAwake(keepAwake);
+  }, [keepAwake]);
 
   // Auto-advance: when the day being followed gets completed, select the next unresolved day — in the
   // same week or the first day of the next one (e.g. a repeating program's freshly appended week).
@@ -727,91 +706,7 @@ export default function App() {
     programTable: buildProgramTable(d.exercises),
   }));
 
-  function computeDayVolume(week, day) {
-    const dk = dayKeyOf(week, day);
-    let target = 0;
-    let actual = 0;
-    day.exercises.forEach((e, i) => {
-      const lg = logsOf(dk, i);
-      e.sets.forEach((x, k) => {
-        const load = x.load || 0;
-        target += x.reps * load;
-        const l = lg[k + 1];
-        if (l) actual += l.reps * (l.load !== undefined ? l.load || 0 : load);
-      });
-    });
-    return { target, actual };
-  }
-
-  const STATUS_LABEL = { done: 'DONE', partial: 'PARTIAL', skipped: 'SKIPPED' };
-  const STATUS_COLOR = { done: 'var(--ok)', partial: 'var(--warn)', skipped: 'var(--skip)' };
-
-  // History: one session per non-pending app day plus each Log session of the imported xlsx (minus
-  // those the app also has, same date + day — e.g. after re-importing an exported file), newest
-  // first, grouped by month; app days without any dated set go last under "SENZA DATA".
-  const fmtSets = (sets) => sets.map((x) => (x.load ? x.load + '×' : '') + x.reps).join(' · ');
-  const sameLabel = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
-  const sessions = [];
-  program.weeks.forEach((week, wi) => week.days.forEach((day, di) => {
-    const status = statusOf(week, day);
-    if (status === 'pending') return;
-    const dk = dayKeyOf(week, day);
-    const dayLogs = logs[dk] || {};
-    const daySkips = exSkips[dk] || {};
-    const dates = [
-      ...Object.values(dayLogs).flatMap((ex) => Object.values(ex).map((e) => e.date)),
-      ...Object.values(daySkips),
-    ].filter((d) => typeof d === 'string').sort();
-    const skipDate = typeof skips[dk] === 'string' ? skips[dk] : null;
-    const { target, actual } = computeDayVolume(week, day);
-    sessions.push({
-      key: dk,
-      date: (status === 'skipped' && skipDate) || dates[dates.length - 1] || null,
-      order: wi * 1000 + di,
-      label: day.label.toUpperCase(),
-      sub: week.label,
-      status: STATUS_LABEL[status],
-      dotColor: STATUS_COLOR[status],
-      volumePct: target === 0 ? null : Math.round((actual / target) * 100),
-      exercises: day.exercises.map((e, i) => {
-        const lg = dayLogs[i] || {};
-        const sets = Object.keys(lg).map(Number).sort((x, y) => x - y)
-          .map((no) => ({ reps: lg[no].reps, load: lg[no].load !== undefined ? lg[no].load : e.sets[no - 1].load }));
-        const detail = sets.length + '/' + e.sets.length + (sets.length ? ' · ' + fmtSets(sets) : '');
-        return { name: e.name, detail: daySkips[i] ? (sets.length ? detail + ' · ' : '') + 'SKIPPED' : detail, isDone: sets.length >= e.sets.length };
-      }),
-    });
-  }));
-  sheetHistory.forEach((h, idx) => {
-    if (sessions.some((x) => x.date === h.date && x.status !== STATUS_LABEL.skipped && sameLabel(x.label, h.day))) return;
-    const planDay = program.weeks[0].days.find((d) => sameLabel(d.label, h.day));
-    const target = planDay ? planDay.exercises.reduce((a, e) => a + e.sets.reduce((b, x) => b + x.reps * (x.load || 0), 0), 0) : 0;
-    const actual = h.sets.reduce((a, x) => a + x.reps * (x.load || 0), 0);
-    const byExercise = new Map();
-    h.sets.forEach((x) => { if (!byExercise.has(x.exercise)) byExercise.set(x.exercise, []); byExercise.get(x.exercise).push(x); });
-    sessions.push({
-      key: 'xlsx-' + idx,
-      date: h.date,
-      order: -1,
-      label: (h.day || 'Sessione').toUpperCase(),
-      sub: 'XLSX',
-      status: null,
-      dotColor: 'var(--ok)',
-      volumePct: target === 0 ? null : Math.round((actual / target) * 100),
-      exercises: [...byExercise].map(([name, sets]) => ({ name, detail: sets.length + ' sets · ' + fmtSets(sets), isDone: true })),
-    });
-  });
-  sessions.sort((x, y) => (y.date || '').localeCompare(x.date || '') || y.order - x.order);
-  const historyGroups = [];
-  sessions.forEach((x) => {
-    const key = x.date ? x.date.slice(0, 7) : 'none';
-    let group = historyGroups.find((g) => g.key === key);
-    if (!group) {
-      group = { key, label: x.date ? MONTHS_IT[Number(x.date.slice(5, 7)) - 1] + ' ' + x.date.slice(0, 4) : 'SENZA DATA', entries: [] };
-      historyGroups.push(group);
-    }
-    group.entries.push({ ...x, date: x.date ? x.date.split('-').reverse().join('/') : x.status });
-  });
+  const historyGroups = buildHistoryGroups(program, logs, skips, exSkips, sheetHistory);
 
   const goToday = () => setScreen('today');
   const goProgram = () => setScreen('program');
@@ -900,7 +795,7 @@ export default function App() {
           />
         );
       default:
-        return <HistoryScreen historyGroups={historyGroups} goToday={goToday} goProgram={goProgram} />;
+        return <HistoryScreen historyGroups={historyGroups} progress={progression(program, logs, sheetHistory)} goToday={goToday} goProgram={goProgram} />;
     }
   }
 
