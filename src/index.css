@@ -1,23 +1,29 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&display=swap');
 
 :root {
-  --bg: #110c1f;
-  --surf: #1c1530;
-  --surf2: #2a2145;
-  --surf3: #3a2e5c;
-  --ink: #f6f2ff;
-  --mut: #b4abcb;
-  --rule: rgba(246, 242, 255, .18);
-  --ruleS: rgba(246, 242, 255, .28);
-  --track: rgba(246, 242, 255, .16);
-  --ac: #ff5c6e;
-  --acL: #ff7a59;
-  --note: #ff9b80;
-  --hot: linear-gradient(100deg, #ff3d81, #ff8a2b);
-  --onHot: #1a0b14;
-  --ok: #4fe3b0;
-  --warn: #ffc04d;
-  --skip: #ff7a9c;
+  --bg: #0b0a0a;
+  --surf: #1c1a19;
+  --surf2: #262322;
+  --surf3: #35312f;
+  --ink: #f3f2f2;
+  --mut: rgba(243, 242, 242, .55);
+  --rule: rgba(243, 242, 242, .2);
+  --ruleS: rgba(243, 242, 242, .45);
+  --hair: rgba(243, 242, 242, .1);
+  --track: rgba(243, 242, 242, .16);
+  --ac: #ec3013;
+  --acL: #ff563c;
+  --acD: #ae1800;
+  --acLine: rgba(255, 86, 60, .7);
+  --note: #ff563c;
+  --hot: #ec3013;
+  --onHot: #fff;
+  --ok: #2ecc71;
+  --okTint: rgba(46, 204, 113, .16);
+  --okLine: rgba(46, 204, 113, .45);
+  --warn: #f5a623;
+  --warnTint: rgba(245, 166, 35, .14);
+  --skip: #ff563c;
   --font: 'Outfit', system-ui, sans-serif;
 }
 
@@ -55,16 +61,16 @@ button {
   display: none;
 }
 
-@keyframes restGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 92, 110, .45); }
-  50% { box-shadow: 0 0 0 6px rgba(255, 92, 110, .18); }
+@keyframes restPulse {
+  0%, 100% { background: #ec3013; }
+  50% { background: #ff563c; }
 }
 
 .app-shell {
   min-height: 100%;
   display: flex;
   justify-content: center;
-  background: #0a0713;
+  background: #050505;
 }
 
 .phone {

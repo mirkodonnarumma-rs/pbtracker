@@ -1,24 +1,15 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 // Building blocks shared by the screens: presentational only, like the screens themselves.
 
-// `pct` (0–100) of a circle, drawn from 12 o'clock. `hot` paints it with the accent gradient, else `color`.
+// `pct` (0–100) of a circle, drawn from 12 o'clock. `hot` paints it with the accent, else `color`.
 export function Ring({ size, pct = 100, stroke = 7, color = 'var(--ok)', hot, dashed, label, children, style }) {
-  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const r = 50 - stroke / 2 - 1;
   const value = Math.max(0, Math.min(100, pct));
-  const paint = hot ? 'url(#' + id + ')' : color;
+  const paint = hot ? 'var(--ac)' : color;
   return (
     <div style={{ position: 'relative', flex: 'none', width: size, height: size, ...style }}>
       <svg viewBox="0 0 100 100" width="100%" height="100%" fill="none" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} style={{ display: 'block' }}>
-        {hot && (
-          <defs>
-            <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#ff3d81" />
-              <stop offset="1" stopColor="#ff8a2b" />
-            </linearGradient>
-          </defs>
-        )}
         <g transform="rotate(-90 50 50)">
           {dashed
             ? <circle cx="50" cy="50" r={r} stroke="var(--ruleS)" strokeWidth={stroke} strokeLinecap="round" strokeDasharray="1 7" />
@@ -81,8 +72,8 @@ export function DayStrip({ days }) {
           onClick={d.onClick}
           style={{
             flex: 1, minWidth: 0, border: 0, borderRadius: 22, fontSize: 14,
-            background: d.isSelected ? 'var(--surf3)' : 'transparent',
-            color: d.isSelected ? 'var(--ink)' : 'var(--mut)',
+            background: d.isSelected ? 'var(--acD)' : 'transparent',
+            color: d.isSelected ? '#fff' : 'var(--mut)',
             fontWeight: d.isSelected ? 500 : 400,
           }}
         >

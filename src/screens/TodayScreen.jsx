@@ -20,7 +20,7 @@ function ExerciseRow({ row }) {
         <span
           style={{
             width: 34, height: 34, flex: 'none', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: row.isSkipped ? 'transparent' : 'rgba(79,227,176,.16)',
+            background: row.isSkipped ? 'transparent' : 'var(--okTint)',
             border: row.isSkipped ? '1px solid var(--ruleS)' : 0,
           }}
         >

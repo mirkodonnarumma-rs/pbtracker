@@ -1,4 +1,4 @@
-// Secondary action: a thin outlined pill, or the accent gradient when `on`.
+// Secondary action: a thin outlined pill, or the accent when `on`.
 export default function pillStyle(on) {
   return {
     border: on ? 0 : '1px solid var(--ruleS)',

@@ -116,7 +116,7 @@ function SetPanel({ row, inc, dec, setRir, incLoad, decLoad, setLoad }) {
     );
   }
   return (
-    <div className="no-scrollbar" style={{ ...panelStyle, boxShadow: row.isLogged ? 'inset 0 0 0 1px rgba(79,227,176,.45)' : 'none' }}>
+    <div className="no-scrollbar" style={{ ...panelStyle, boxShadow: row.isLogged ? 'inset 0 0 0 1px var(--okLine)' : 'none' }}>
       <PanelHead
         left={'SET ' + row.no + (row.isLogged ? ' · LOGGED' : ' · NOW')}
         leftColor={row.isLogged ? 'var(--ok)' : 'var(--acL)'}
@@ -160,11 +160,11 @@ function WarmupPanel({ warmup, index, update, remove }) {
 
 function Chip({ on, onClick, label, sub, tone, width, dashed, ariaLabel }) {
   const toneStyle = {
-    ok: { background: 'rgba(79,227,176,.16)', color: 'var(--ok)', border: 0 },
-    warn: { background: 'rgba(255,192,77,.14)', color: 'var(--warn)', border: 0 },
+    ok: { background: 'var(--okTint)', color: 'var(--ok)', border: 0 },
+    warn: { background: 'var(--warnTint)', color: 'var(--warn)', border: 0 },
     now: { background: 'transparent', color: 'var(--acL)', border: '1px solid var(--acL)' },
     plain: { background: 'transparent', color: 'var(--mut)', border: '1px solid var(--ruleS)' },
-    add: { background: 'transparent', color: 'var(--ink)', border: '1px dashed rgba(246,242,255,.45)' },
+    add: { background: 'transparent', color: 'var(--ink)', border: '1px dashed var(--ruleS)' },
   }[tone];
   return (
     <button
@@ -196,7 +196,7 @@ function NotesModal({ setRows, defaultSetNo, onSave, onClose }) {
       onTouchStart={stop}
       onTouchMove={stop}
       onTouchEnd={stop}
-      style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(5,3,12,.72)', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: '16px 14px' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,.7)', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: '16px 14px' }}
     >
       <div onClick={stop} style={{ width: '100%', maxWidth: 448, borderRadius: 36, background: 'var(--surf)', boxShadow: '0 20px 50px rgba(0,0,0,.5)', padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ fontSize: 26, fontWeight: 200, paddingLeft: 4 }}>Note</div>
@@ -210,7 +210,7 @@ function NotesModal({ setRows, defaultSetNo, onSave, onClose }) {
                 onClick={() => setNo(r.no)}
                 style={{
                   flex: 1, height: 44, borderRadius: 22, fontSize: 12,
-                  border: on ? 0 : '1px solid ' + (has ? 'rgba(255,122,89,.7)' : 'var(--ruleS)'),
+                  border: on ? 0 : '1px solid ' + (has ? 'var(--acLine)' : 'var(--ruleS)'),
                   background: on ? 'var(--hot)' : 'transparent',
                   color: on ? 'var(--onHot)' : has ? 'var(--acL)' : 'var(--mut)',
                   fontWeight: on ? 600 : has ? 500 : 400,
@@ -273,18 +273,18 @@ function RestBar({ timer, nextSetNo, startRest, toggleRest, resetRest }) {
   const time = { fontVariantNumeric: 'tabular-nums', fontWeight: 200 };
   if (timer.isSuggest) {
     return (
-      <button onClick={startRest} style={{ ...box, padding: '0 7px 0 18px', border: 0, background: 'var(--hot)', color: 'var(--onHot)', justifyContent: 'space-between', gap: 6, textAlign: 'left', animation: 'restGlow 1.6s ease-in-out infinite' }}>
+      <button onClick={startRest} style={{ ...box, padding: '0 7px 0 18px', border: 0, background: 'var(--hot)', color: 'var(--onHot)', justifyContent: 'space-between', gap: 6, textAlign: 'left', animation: 'restPulse 1.6s ease-in-out infinite' }}>
         <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 9.5, fontWeight: 500, lineHeight: '12px' }}>SET LOGGED — TAP TO START REST</span>
           <span style={{ fontSize: 18, fontWeight: 500 }}>Start rest</span>
         </span>
-        <span style={{ ...time, height: 58, flex: 'none', padding: '0 14px', borderRadius: 29, background: 'var(--onHot)', color: 'var(--note)', display: 'flex', alignItems: 'center', fontSize: 26 }}>{timer.label}</span>
+        <span style={{ ...time, height: 58, flex: 'none', padding: '0 14px', borderRadius: 29, background: 'rgba(0,0,0,.25)', color: '#fff', display: 'flex', alignItems: 'center', fontSize: 26 }}>{timer.label}</span>
       </button>
     );
   }
   if (timer.isCounting) {
     return (
-      <div style={{ ...box, padding: '0 7px', gap: 6, background: timer.isPaused ? 'transparent' : 'var(--surf)', border: timer.isPaused ? '1px dashed rgba(246,242,255,.4)' : 0 }}>
+      <div style={{ ...box, padding: '0 7px', gap: 6, background: timer.isPaused ? 'transparent' : 'var(--surf)', border: timer.isPaused ? '1px dashed var(--ruleS)' : 0 }}>
         <button onClick={toggleRest} style={{ flex: 1, minWidth: 0, height: 62, border: 0, background: 'transparent', display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left' }}>
           <Ring size={50} stroke={9} pct={timer.pct} hot={!timer.isPaused} color="var(--mut)" />
           <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
@@ -424,7 +424,7 @@ export default function ActiveScreen({
         <button
           onClick={() => setNotesOpen(true)}
           aria-label="Note"
-          style={{ width: 72, height: 72, flex: 'none', borderRadius: '50%', border: hasNotes ? 0 : '1px solid rgba(246,242,255,.4)', background: hasNotes ? 'var(--hot)' : 'var(--surf2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: 72, height: 72, flex: 'none', borderRadius: '50%', border: hasNotes ? 0 : '1px solid var(--ruleS)', background: hasNotes ? 'var(--hot)' : 'var(--surf2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
           <NoteIcon size={26} stroke={hasNotes ? 'var(--onHot)' : 'var(--ink)'} strokeWidth={1.6} />
         </button>

@@ -20,7 +20,7 @@ function HistoryRow({ h, first, onOpen }) {
   return (
     <button
       onClick={canOpen ? onOpen : undefined}
-      style={{ width: '100%', height: 44, flex: 'none', border: 0, borderTop: first ? 0 : '1px solid rgba(246,242,255,.1)', background: 'transparent', display: 'flex', alignItems: 'center', gap: 7, textAlign: 'left', fontVariantNumeric: 'tabular-nums', cursor: canOpen ? 'pointer' : 'default' }}
+      style={{ width: '100%', height: 44, flex: 'none', border: 0, borderTop: first ? 0 : '1px solid var(--hair)', background: 'transparent', display: 'flex', alignItems: 'center', gap: 7, textAlign: 'left', fontVariantNumeric: 'tabular-nums', cursor: canOpen ? 'pointer' : 'default' }}
     >
       <Ring size={26} stroke={12} pct={h.volumePct ?? 100} color={h.dotColor} />
       <span style={{ minWidth: 0, fontSize: 13.5, fontWeight: 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.label}</span>
@@ -40,7 +40,7 @@ function SessionSheet({ h, onClose }) {
       onTouchStart={stop}
       onTouchMove={stop}
       onTouchEnd={stop}
-      style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(5,3,12,.65)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,.7)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center' }}
     >
       <div onClick={stop} className="no-scrollbar" style={{ width: '100%', maxWidth: 480, maxHeight: '92%', overflowY: 'auto', borderRadius: '40px 40px 0 0', background: 'var(--surf)', padding: '18px 18px 22px', display: 'flex', flexDirection: 'column', gap: 12, fontVariantNumeric: 'tabular-nums' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}>
@@ -60,7 +60,7 @@ function SessionSheet({ h, onClose }) {
         </div>
         <div>
           {h.exercises.map((ex) => (
-            <div key={ex.name} style={{ padding: '6px 0', borderTop: '1px solid rgba(246,242,255,.1)' }}>
+            <div key={ex.name} style={{ padding: '6px 0', borderTop: '1px solid var(--hair)' }}>
               <div style={{ fontSize: 13.5, lineHeight: '17px', fontWeight: 400, color: ex.isDone ? 'var(--ink)' : 'var(--mut)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ex.name}</div>
               <div style={{ fontSize: 12, lineHeight: '16px', color: ex.isDone ? 'var(--ok)' : 'var(--note)' }}>{ex.detail}</div>
             </div>

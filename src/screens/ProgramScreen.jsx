@@ -10,7 +10,7 @@ const tableCols = { display: 'grid', gridTemplateColumns: '44px repeat(3, minmax
 
 function ExerciseTargets({ p }) {
   return (
-    <div style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '3px 0', borderTop: '1px solid rgba(246,242,255,.1)' }}>
+    <div style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '3px 0', borderTop: '1px solid var(--hair)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
         <span style={{ fontSize: 13.5, lineHeight: '17px', fontWeight: 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
         <span style={{ flex: 'none', fontSize: 10.5, color: 'var(--mut)' }}>REST {p.rest}</span>
@@ -57,7 +57,7 @@ export default function ProgramScreen({
       */}
 
       <div style={{ height: 44, flex: 'none', display: 'flex', gap: 6 }}>
-        <label style={{ flex: 1, minWidth: 0, borderRadius: 22, border: '1px dashed rgba(255,122,89,.8)', color: 'var(--acL)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 11.5, fontWeight: 500 }}>
+        <label style={{ flex: 1, minWidth: 0, borderRadius: 22, border: '1px dashed var(--acLine)', color: 'var(--acL)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 11.5, fontWeight: 500 }}>
           <span style={{ fontSize: 16, fontWeight: 300 }}>+</span>
           {hasImportedProgram ? 'UPDATE PROGRAM' : 'UPLOAD PROGRAM'}
           <input
