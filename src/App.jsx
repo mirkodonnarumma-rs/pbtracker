@@ -8,7 +8,7 @@ import { primeRestSound } from './restSound';
 import buildHistoryGroups from './history';
 import lastPerformance from './lastPerformance';
 import nextWeek from './nextWeek';
-import progression from './progression';
+import progression, { progressGroups } from './progression';
 import { setKeepAwake } from './keepAwake';
 import useRestTimer from './useRestTimer';
 import useSwipeNav from './useSwipeNav';
@@ -794,8 +794,10 @@ export default function App() {
             goHistory={goHistory}
           />
         );
-      default:
-        return <HistoryScreen historyGroups={historyGroups} progress={progression(program, logs, sheetHistory)} goToday={goToday} goProgram={goProgram} />;
+      default: {
+        const progress = progression(program, logs, sheetHistory);
+        return <HistoryScreen historyGroups={historyGroups} progress={progress} progressGroups={progressGroups(program, progress)} goToday={goToday} goProgram={goProgram} />;
+      }
     }
   }
 

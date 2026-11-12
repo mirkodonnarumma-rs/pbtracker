@@ -39,3 +39,29 @@ export default function progression(program, logs, sheetHistory) {
     return { name, unit, points };
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/**
+ * The exercises of `progression` grouped by program day (the day's key, across every week), in program
+ * order, so the picker can show one day at a time. Exercises only in the Log sheet, or no longer in the
+ * program, go in a last 'Altri' group. Only exercises with data; empty groups are left out.
+ * Returns [{ key, label, title, names: [name] }], where `names` are the `progression` entry names.
+ */
+export function progressGroups(program, exercises) {
+  const withData = new Map(exercises.filter((e) => e.points.length > 0).map((e) => [nameKey(e.name), e.name]));
+  const groups = new Map();
+  const placed = new Set();
+  program.weeks.forEach((week) => week.days.forEach((day) => {
+    if (!groups.has(day.key)) groups.set(day.key, { key: day.key, label: day.key, title: day.label, names: [] });
+    const { names } = groups.get(day.key);
+    day.exercises.forEach((ex) => {
+      const name = withData.get(nameKey(ex.name));
+      if (name && !names.includes(name)) {
+        names.push(name);
+        placed.add(name);
+      }
+    });
+  }));
+  const rest = [...withData.values()].filter((name) => !placed.has(name));
+  if (rest.length) groups.set('', { key: '', label: 'Altri', title: 'Altri esercizi', names: rest });
+  return [...groups.values()].filter((g) => g.names.length > 0);
+}

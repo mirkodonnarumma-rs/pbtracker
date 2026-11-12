@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import buildHistoryGroups from '../src/history.js';
 import lastPerformance from '../src/lastPerformance.js';
 import nextWeek from '../src/nextWeek.js';
-import progression from '../src/progression.js';
+import progression, { progressGroups } from '../src/progression.js';
 import { dayStatus } from '../src/exercises.js';
 
 const set = (reps, load, rir = 1) => ({ reps, load, rir });
@@ -108,4 +108,16 @@ test('buildHistoryGroups hides a Log sheet session the app also has, and files s
   assert.deepEqual(groups.map((g) => g.label), ['OTTOBRE 2026', 'SETTEMBRE 2026']);
   assert.deepEqual(groups[0].entries.map((e) => e.status), ['SKIPPED', 'PARTIAL']);
   assert.equal(groups[1].entries[0].sub, 'XLSX');
+});
+
+test('progressGroups groups exercises with data by program day, the rest under Altri', () => {
+  const press = { name: 'Press', rest: 90, sets: [set(8, 40)] };
+  const program = { weeks: [{ key: 'W1', label: 'W1', sub: null, days: [
+    { key: 'D1', label: 'Giorno 1', exercises: [squat, curl] },
+    { key: 'D2', label: 'Giorno 2', exercises: [press, squat] },
+  ] }] };
+  const logs = { 'W1|D1': { 0: { 1: log(5, 100, '2026-10-01') } }, 'W1|D2': { 0: { 1: log(8, 40, '2026-10-02') } } };
+  const sheet = [{ date: '2026-10-05', day: 'x', sets: [{ exercise: 'Row', setNo: 1, load: 50, reps: 10, rir: 1 }] }];
+  const groups = progressGroups(program, progression(program, logs, sheet));
+  assert.deepEqual(groups.map((g) => [g.label, g.names]), [['D1', ['Squat']], ['D2', ['Press', 'Squat']], ['Altri', ['Row']]]);
 });

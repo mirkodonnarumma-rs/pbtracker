@@ -103,15 +103,121 @@ function ExerciseProgress({ exercise }) {
   );
 }
 
-// `exercises` comes from progression.js. Opens on the one done most recently.
-export default function ProgressView({ exercises }) {
+function deltaOf(exercise) {
+  const { points, unit } = exercise;
+  if (points.length < 2) return null;
+  const d = points[points.length - 1].value - points[0].value;
+  return { text: (d > 0 ? '+' : d < 0 ? '−' : '±') + number(Math.abs(d)) + ' ' + unit, color: d > 0 ? 'var(--ok)' : d < 0 ? 'var(--note)' : 'var(--mut)' };
+}
+
+function Sparkline({ points }) {
+  const pts = points.slice(-MAX_POINTS);
+  if (pts.length < 2) return <span style={{ width: 44, flex: 'none' }} />;
+  const { y } = scale(pts);
+  const line = pts.map((p, i) => (i / (pts.length - 1)) * 100 + ',' + y(p.value)).join(' ');
+  return (
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="44" height="20" aria-hidden="true" style={{ flex: 'none', display: 'block' }}>
+      <polyline points={line} fill="none" stroke="var(--acL)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function PagerButton({ onClick, label, flip }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={!onClick}
+      aria-label={label}
+      style={{ width: 44, height: 44, flex: 'none', border: 0, borderRadius: '50%', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: onClick ? 1 : .3, transform: flip ? 'scaleX(-1)' : 'none' }}
+    >
+      <ChevronRightIcon size={18} stroke="var(--ink)" strokeWidth={1.5} />
+    </button>
+  );
+}
+
+// Every exercise with data, one program day at a time, so the list never outgrows the screen.
+function PickerSheet({ groups, byName, current, onPick, onClose }) {
+  const stop = (e) => e.stopPropagation();
+  const [groupKey, setGroupKey] = useState((groups.find((g) => g.names.includes(current)) || groups[0]).key);
+  const group = groups.find((g) => g.key === groupKey) || groups[0];
+  return (
+    <div
+      onClick={onClose}
+      onTouchStart={stop}
+      onTouchMove={stop}
+      onTouchEnd={stop}
+      style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,.7)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center' }}
+    >
+      <div onClick={stop} className="no-scrollbar" style={{ width: '100%', maxWidth: 480, maxHeight: '92%', overflowY: 'auto', borderRadius: '40px 40px 0 0', background: 'var(--surf)', padding: '18px 18px 22px', display: 'flex', flexDirection: 'column', gap: 12, fontVariantNumeric: 'tabular-nums' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 18, fontWeight: 400 }}>Esercizi</div>
+            <div style={{ fontSize: 12, color: 'var(--mut)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{group.title.toUpperCase()}</div>
+          </div>
+          <button onClick={onClose} aria-label="Chiudi" style={{ width: 44, height: 44, flex: 'none', borderRadius: '50%', border: 0, background: 'var(--surf2)', fontSize: 22 }}>×</button>
+        </div>
+        {groups.length > 1 && (
+          <div style={{ height: 44, flex: 'none', display: 'flex', gap: 2, borderRadius: 22, background: 'var(--surf2)' }}>
+            {groups.map((g) => (
+              <button
+                key={g.key}
+                onClick={() => setGroupKey(g.key)}
+                aria-pressed={g.key === group.key}
+                style={{
+                  flex: 1, minWidth: 0, border: 0, borderRadius: 22, fontSize: 14, position: 'relative',
+                  background: g.key === group.key ? 'var(--acD)' : 'transparent',
+                  color: g.key === group.key ? '#fff' : 'var(--mut)',
+                  fontWeight: g.key === group.key ? 500 : 400,
+                }}
+              >
+                {g.label}
+                {g.names.includes(current) && g.key !== group.key && <span style={{ position: 'absolute', left: '50%', bottom: 6, width: 4, height: 4, marginLeft: -2, borderRadius: '50%', background: 'var(--ac)' }} />}
+              </button>
+            ))}
+          </div>
+        )}
+        <div>
+          {group.names.map((name, i) => {
+            const ex = byName.get(name);
+            const last = ex.points[ex.points.length - 1];
+            const delta = deltaOf(ex);
+            const isCurrent = name === current;
+            return (
+              <button
+                key={name}
+                onClick={() => onPick(name)}
+                aria-current={isCurrent}
+                style={{ width: '100%', minHeight: 50, border: 0, borderTop: i === 0 ? 0 : '1px solid var(--hair)', background: 'transparent', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', textAlign: 'left' }}
+              >
+                <span style={{ width: 3, alignSelf: 'stretch', flex: 'none', borderRadius: 2, background: isCurrent ? 'var(--ac)' : 'transparent' }} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 13.5, lineHeight: '17px', fontWeight: isCurrent ? 500 : 400, color: 'var(--ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
+                  <span style={{ display: 'block', fontSize: 12, lineHeight: '16px', color: 'var(--mut)', whiteSpace: 'nowrap' }}>
+                    {pointText(last, ex.unit)} · {dayMonth(last.date)}
+                    {delta && <span style={{ color: delta.color }}> · {delta.text}</span>}
+                  </span>
+                </span>
+                <Sparkline points={ex.points} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// `exercises` comes from progression.js, `groups` from its progressGroups. Opens on the one done most recently.
+export default function ProgressView({ exercises, groups }) {
   const withData = exercises.filter((e) => e.points.length > 0);
+  const byName = new Map(withData.map((e) => [e.name, e]));
   const latest = withData.reduce((best, e) => {
     const date = e.points[e.points.length - 1].date;
     return !best || date > best.date ? { name: e.name, date } : best;
   }, null);
   const [name, setName] = useState(latest && latest.name);
-  const exercise = withData.find((e) => e.name === name) || withData[0];
+  const [picking, setPicking] = useState(false);
+  const exercise = byName.get(name) || withData[0];
 
   if (!exercise) {
     return (
@@ -120,22 +226,37 @@ export default function ProgressView({ exercises }) {
       </div>
     );
   }
+  // Program order, each exercise once, for the ‹ › buttons.
+  const order = [...new Set(groups.flatMap((g) => g.names))];
+  const idx = order.indexOf(exercise.name);
+  const group = groups.find((g) => g.names.includes(exercise.name));
+  const step = (d) => (order[idx + d] ? () => setName(order[idx + d]) : null);
   return (
     <>
-      <div style={{ position: 'relative', height: 44, flex: 'none' }}>
-        <select
-          aria-label="Esercizio"
-          value={exercise.name}
-          onChange={(e) => setName(e.target.value)}
-          style={{ width: '100%', height: '100%', border: 0, borderRadius: 22, outline: 'none', appearance: 'none', WebkitAppearance: 'none', background: 'var(--surf2)', color: 'var(--ink)', fontFamily: 'var(--font)', fontSize: 16, fontWeight: 400, padding: '0 40px 0 18px', textOverflow: 'ellipsis' }}
+      <div style={{ height: 44, flex: 'none', display: 'flex', alignItems: 'center', borderRadius: 22, background: 'var(--surf2)' }}>
+        <PagerButton flip label="Esercizio precedente" onClick={step(-1)} />
+        <button
+          onClick={() => setPicking(true)}
+          aria-label={'Esercizio: ' + exercise.name + '. Scegli un altro esercizio'}
+          style={{ flex: 1, minWidth: 0, height: 44, border: 0, background: 'transparent', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1 }}
         >
-          {withData.map((e) => <option key={e.name} value={e.name}>{e.name}</option>)}
-        </select>
-        <span style={{ position: 'absolute', right: 14, top: 13, transform: 'rotate(90deg)', pointerEvents: 'none', display: 'flex' }}>
-          <ChevronRightIcon size={18} stroke="var(--mut)" strokeWidth={1.5} />
-        </span>
+          <span style={{ maxWidth: '100%', fontSize: 14, lineHeight: '17px', fontWeight: 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{exercise.name}</span>
+          <span style={{ fontSize: 10, lineHeight: '12px', letterSpacing: '.06em', color: 'var(--mut)', fontVariantNumeric: 'tabular-nums' }}>
+            {(group ? group.label + ' · ' : '') + (idx + 1) + '/' + order.length + ' ▾'}
+          </span>
+        </button>
+        <PagerButton label="Esercizio successivo" onClick={step(1)} />
       </div>
       <ExerciseProgress key={exercise.name} exercise={exercise} />
+      {picking && (
+        <PickerSheet
+          groups={groups}
+          byName={byName}
+          current={exercise.name}
+          onPick={(n) => { setName(n); setPicking(false); }}
+          onClose={() => setPicking(false)}
+        />
+      )}
     </>
   );
 }

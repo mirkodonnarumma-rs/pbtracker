@@ -86,7 +86,7 @@ function PagerButton({ onClick, label, flip }) {
   );
 }
 
-export default function HistoryScreen({ historyGroups, progress, goToday, goProgram }) {
+export default function HistoryScreen({ historyGroups, progress, progressGroups, goToday, goProgram }) {
   const [view, setView] = useState('sessions');
   const [page, setPage] = useState(0); // Groups are newest first.
   const [openKey, setOpenKey] = useState(null);
@@ -108,7 +108,7 @@ export default function HistoryScreen({ historyGroups, progress, goToday, goProg
         </div>
       </div>
 
-      {view === 'progress' && <ProgressView exercises={progress} />}
+      {view === 'progress' && <ProgressView exercises={progress} groups={progressGroups} />}
       {view === 'sessions' && !group && (
         <div style={{ flex: 'none', borderRadius: 26, border: '1px solid var(--rule)', padding: '14px 18px', fontSize: 13.5, color: 'var(--mut)', textWrap: 'pretty' }}>
           Nessuna sessione ancora. Registra un giorno o importa una scheda con il foglio Log compilato.
