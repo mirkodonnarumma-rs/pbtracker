@@ -1,6 +1,6 @@
 # GymBro — Powerbuilding Tracker
 
-React + Vite web app, impacchettata con [Capacitor](https://capacitorjs.com) per Android e con una shell SwiftUI ([xtool](https://github.com/xtool-org/xtool)) per iOS. Nessun backend, stato tutto in-memory/localStorage nel client.
+React + Vite web app, impacchettata con [Capacitor](https://capacitorjs.com) per Android e con una shell SwiftUI ([xtool](https://github.com/xtool-org/xtool)) per iOS. Nessun backend: i dati restano sul telefono, in `localStorage` e in una copia nello storage nativo (vedi sotto).
 
 ## Sviluppo
 
@@ -9,39 +9,40 @@ npm install
 npm run dev       # server di sviluppo Vite
 npm run build     # build di produzione in dist/
 npm run preview   # anteprima della build di produzione
-npm run lint       # oxlint
+npm run lint      # oxlint
+npm test          # test della logica e del round trip xlsx (node --test, cartella test/)
 ```
 
-### Ripulire lo stato locale (localStorage)
+### Ripulire lo stato locale
 
-L'app persiste programma importato, log delle serie e giorni saltati in `localStorage`, sotto queste chiavi:
+L'app salva tutto sotto chiavi con il prefisso `gymbro.`:
 
-- `gymbro.program` — programma attivo (fallback al programma demo se assente)
-- `gymbro.logs` — serie loggate per giorno
-- `gymbro.skips` — giorni marcati come saltati
+- `gymbro.program` — scheda attiva (se manca, si usa il giorno demo)
+- `gymbro.logs` — serie registrate, per giorno
+- `gymbro.skips`, `gymbro.exSkips` — giorni ed esercizi saltati
+- `gymbro.notes`, `gymbro.warmups` — note per serie e serie di avvicinamento
+- `gymbro.sourceXlsx`, `gymbro.sourceName`, `gymbro.sheetHistory` — l'xlsx importato, il suo nome e le sessioni del suo foglio Log
+- `gymbro.timer` — il recupero in corso, per ritrovarlo riaprendo l'app
+- `gymbro.backup` — i dati sostituiti dall'ultimo import di una scheda diversa
+
+Ogni scrittura va in `localStorage` e, nelle app native, anche nello storage nativo, perché il sistema operativo può cancellare il `localStorage` di una web view: su Android in `@capacitor/preferences` (SharedPreferences), su iOS in `gymbro-store.json` nella cartella Application Support dell'app. All'avvio lo storage nativo vince su `localStorage`: **sul telefono, cancellare solo `localStorage` non basta**, i dati tornano al riavvio.
 
 `localStorage` non è un file di progetto: è gestito dal browser (o dalla WebView, su Android) ed è legato all'origine (dominio+porta) su cui gira l'app — non c'è una singola "directory" universale da ripulire a mano, il percorso cambia per browser/piattaforma. Il modo giusto è sempre uno di quelli sotto, non modificare i file del browser direttamente.
 
 **Da console (qualsiasi browser)**, sulla pagina dell'app:
 
 ```js
-['gymbro.program', 'gymbro.logs', 'gymbro.skips'].forEach((k) => localStorage.removeItem(k));
+Object.keys(localStorage).filter((k) => k.startsWith('gymbro.')).forEach((k) => localStorage.removeItem(k));
 location.reload();
 ```
 
-**Chrome / Chromium (dev, es. `localhost:5173`)**: DevTools (`F12`) → tab *Application* → *Storage* → *Local Storage* → seleziona l'origine dell'app → elimina le tre chiavi col tasto destro, o *Clear site data* in alto per ripulire tutto. Dati salvati fisicamente sotto il profilo del browser, es. `~/.config/google-chrome/Default/Local Storage/leveldb/` (o `~/.config/chromium/...`) — è un DB leveldb binario, va gestito da DevTools, non a mano.
+**Chrome / Chromium (dev, es. `localhost:5173`)**: DevTools (`F12`) → tab *Application* → *Storage* → *Local Storage* → seleziona l'origine dell'app → elimina le chiavi `gymbro.` col tasto destro, o *Clear site data* in alto per ripulire tutto. Dati salvati fisicamente sotto il profilo del browser, es. `~/.config/google-chrome/Default/Local Storage/leveldb/` (o `~/.config/chromium/...`) — è un DB leveldb binario, va gestito da DevTools, non a mano.
 
 **Firefox (dev)**: DevTools (`F12`) → tab *Archiviazione* (*Storage*) → *Archiviazione locale* → seleziona l'origine → elimina le chiavi (tasto destro → *Delete*), o l'icona del cestino per tutte. Dati sotto `~/.mozilla/firefox/<profilo>/storage/default/http+++localhost+5173/ls/`.
 
-**Android (app installata via Capacitor)**: i dati vivono nello storage privato dell'app, tipicamente sotto:
+**Android (app installata via Capacitor)**: i dati vivono nello storage privato dell'app (`localStorage` della WebView sotto `/data/data/com.gymbro.powerbuilding/app_webview/`, la copia nativa nelle SharedPreferences), non accessibile da file manager né senza root. Per ripulire vanno cancellati entrambi, quindi tutti i dati dell'app:
 
-```
-/data/data/com.gymbro.powerbuilding/app_webview/Default/Local Storage/leveldb/
-```
-
-(percorso indicativo, cambia leggermente per versione di Android/WebView — è la System WebView del telefono, che salva `localStorage` in formato leveldb come Chrome desktop.) Non accessibile da file manager normale né senza root.
-
-- **Modo pratico, dal telefono, senza root/adb** — per ripulire (ma cancella *tutti* i dati dell'app, non solo `localStorage`, equivalente a disinstalla/reinstalla):
+- **Dal telefono, senza root/adb** (equivale a disinstallare e reinstallare):
   Impostazioni → App → GymBro (Powerbuilding Tracker) → Archiviazione → *Cancella dati* (o *Svuota cache e dati*).
 
 - **Stessa cosa da `adb`**, con device/emulatore collegato:
@@ -49,7 +50,9 @@ location.reload();
   adb shell pm clear com.gymbro.powerbuilding
   ```
 
-- **Per ispezionare/cancellare solo le singole chiavi `localStorage`** (non tutto l'app storage), serve accedere alla WebView via Chrome remote debugging: attiva *Opzioni sviluppatore → Debug USB* sul telefono, collega via USB, apri `chrome://inspect` su Chrome desktop, trova la WebView dell'app nella lista (visibile solo se il build è debuggable — build di debug/dev, non le release firmate) e apri i suoi DevTools: stessa interfaccia *Application → Local Storage* già vista sopra per il browser, ma sui dati reali del telefono.
+- **Per ispezionare le singole chiavi**: attiva *Opzioni sviluppatore → Debug USB* sul telefono, collegalo via USB, apri `chrome://inspect` su Chrome desktop e apri i DevTools della WebView dell'app (visibile solo con una build debuggable, non con le release firmate): *Application → Local Storage*. Serve per leggere, non per cancellare: una chiave tolta da lì torna dallo storage nativo al riavvio.
+
+**iOS (app installata con xtool)**: per ripulire, disinstalla l'app. Un nuovo `xtool dev` invece mantiene i dati.
 
 ## Generare il pacchetto Android (APK)
 
@@ -127,10 +130,11 @@ Senza `--sign` l'`.ipa` non è firmato.
 ### Limiti
 
 - Con un Apple ID gratuito il certificato dura 7 giorni: poi va rifirmato e reinstallato con `xtool dev`.
-- Il suono di fine recupero è solo dentro l'app: le notifiche a telefono bloccato esistono solo su Android.
+- La fine del recupero arriva anche a telefono bloccato con una notifica locale (`RestNotifier` in `WebView.swift`): iOS chiede il permesso la prima volta che parte un recupero. Se lo neghi, il suono c'è solo con l'app aperta.
 
 ## Stack
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) (Oxc) per l'HMR di React
 - [Oxlint](https://oxc.rs) per il lint (config in `.oxlintrc.json`)
-- Nessun TypeScript, nessun test suite configurato
+- Test con `node --test` (`test/`), senza dipendenze in più
+- Nessun TypeScript
