@@ -150,7 +150,7 @@ final class RestNotifier: NSObject, WKScriptMessageHandler {
                   request == latest else { return } // A newer call replaced this one meanwhile.
             let content = UNMutableNotificationContent()
             content.title = "Recupero finito"
-            content.body = "Inizia il prossimo set."
+            content.body = "Inizia la prossima serie."
             content.sound = .default
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
             try? await center.add(UNNotificationRequest(identifier: Self.identifier, content: content, trigger: trigger))

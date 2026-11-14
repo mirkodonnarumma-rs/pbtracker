@@ -23,7 +23,7 @@ async function schedule(LocalNotifications, endsAt) {
     notifications: [{
       id: NOTIFICATION_ID,
       title: 'Recupero finito',
-      body: 'Inizia il prossimo set.',
+      body: 'Inizia la prossima serie.',
       channelId: CHANNEL_ID,
       smallIcon: 'ic_stat_rest',
       autoCancel: true,
