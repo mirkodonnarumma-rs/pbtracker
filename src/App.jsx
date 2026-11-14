@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, dayStatus } from './exercises';
+import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, dayStatus, dayName, weekName } from './exercises';
 import { parseProgramXlsx, parseSheetHistory } from './importProgram';
 import { buildUpdatedWorkbook, isoToday } from './exportProgram';
 import { getItem, setItem } from './storage';
@@ -563,11 +563,11 @@ export default function App() {
         n: String(i + 1).padStart(2, '0'),
         name: e.name,
         target: targetSummary(e),
-        actual: isSkipped ? 'SKIPPED' : e.sets.length + ' sets · ' + Object.keys(lg).sort().map((k) => lg[k].reps).join('/') + ' reps',
+        actual: isSkipped ? 'SALTATO' : e.sets.length + ' serie · ' + Object.keys(lg).sort().map((k) => lg[k].reps).join('/') + ' rip.',
         isDone: done,
         isSkipped,
         short: !isSkipped && done && act < tgt,
-        delta: (act - tgt) + ' reps',
+        delta: (act - tgt) + ' rip.',
         open: () => openEx(i),
       };
     });
@@ -596,14 +596,14 @@ export default function App() {
 
   const weeksStrip = program.weeks.map((w, i) => ({
     key: w.key,
-    label: w.label,
+    label: weekName(w),
     sub: w.sub,
     isSelected: i === safeWeekIdx,
     onClick: () => selectWeek(i),
   }));
   const daysStrip = selWeek.days.map((d, i) => ({
     key: d.key,
-    label: d.key,
+    label: dayName(d),
     isSelected: i === safeDayIdx,
     onClick: () => selectDay(i),
   }));
@@ -650,7 +650,7 @@ export default function App() {
     lastDate: lastTime && lastTime.date ? lastTime.date.split('-').reverse().slice(0, 2).join('/') : '',
     setCount: String(activeEx.sets.length),
     repRange: range(repsSet),
-    loadRange: loadsSet[0] == null ? 'BW' : range(loadsSet),
+    loadRange: loadsSet[0] == null ? 'C. LIBERO' : range(loadsSet),
     rirRange: range(rirsSet),
     isInProgress: safeActiveIdx === curIdxInSelDay && !activeIsSkipped,
     isSkipped: activeIsSkipped,
@@ -666,7 +666,7 @@ export default function App() {
     isPaused: timer.status === 'paused',
     isDone: timer.status === 'done',
     label: mmss(timer.remaining),
-    hint: timer.status === 'paused' ? 'PAUSED · TAP TO RESUME' : 'TAP TO PAUSE',
+    hint: timer.status === 'paused' ? 'IN PAUSA · TOCCA PER RIPRENDERE' : 'TOCCA PER METTERE IN PAUSA',
     pct: (timer.remaining / timer.total) * 100,
   };
 
@@ -695,14 +695,12 @@ export default function App() {
     }));
   }
 
-  const dayCounts = program.weeks.map((w) => w.days.length);
-  const exCounts = program.weeks.flatMap((w) => w.days.map((d) => d.exercises.length));
-  const programSummary = program.weeks.length + ' WEEKS - ' + range(dayCounts) + ' DAYS PER WEEK - ' + range(exCounts) + ' EXERCISES PER DAY';
 
   const trainingDays = selWeek.days.map((d) => ({
     key: d.key,
+    name: dayName(d),
     label: d.label,
-    summary: d.exercises.length + ' exercises · ' + d.exercises.reduce((a, e) => a + e.sets.length, 0) + ' sets',
+    summary: d.exercises.length + ' esercizi · ' + d.exercises.reduce((a, e) => a + e.sets.length, 0) + ' serie',
     programTable: buildProgramTable(d.exercises),
   }));
 
@@ -776,7 +774,6 @@ export default function App() {
       case 'program':
         return (
           <ProgramScreen
-            programSummary={programSummary}
             weeksStrip={weeksStrip}
             trainingDays={trainingDays}
             selectedDayIdx={safeDayIdx}

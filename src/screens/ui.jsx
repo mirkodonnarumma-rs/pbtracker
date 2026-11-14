@@ -47,7 +47,7 @@ export function WeekStrip({ weeks }) {
           key={w.key}
           onClick={w.onClick}
           style={{
-            flex: w.sub ? '1.4 0 62px' : '1 0 52px', borderRadius: 22, lineHeight: 1.1,
+            flex: '1 0 auto', padding: '0 14px', borderRadius: 22, lineHeight: 1.1, whiteSpace: 'nowrap',
             border: w.isSelected ? 0 : '1px solid var(--ruleS)',
             background: w.isSelected ? 'var(--hot)' : 'transparent',
             color: w.isSelected ? 'var(--onHot)' : 'var(--mut)',
@@ -71,7 +71,7 @@ export function DayStrip({ days }) {
           key={d.key}
           onClick={d.onClick}
           style={{
-            flex: 1, minWidth: 0, border: 0, borderRadius: 22, fontSize: 14,
+            flex: 1, minWidth: 0, border: 0, borderRadius: 22, fontSize: days.length > 4 ? 12.5 : 14, whiteSpace: 'nowrap',
             background: d.isSelected ? 'var(--acD)' : 'transparent',
             color: d.isSelected ? '#fff' : 'var(--mut)',
             fontWeight: d.isSelected ? 500 : 400,

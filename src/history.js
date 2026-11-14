@@ -1,7 +1,7 @@
-import { dayStatus } from './exercises.js';
+import { dayStatus, metTarget, setsSummary, targetSummary, weekShort } from './exercises.js';
 
 const MONTHS_IT = ['GENNAIO', 'FEBBRAIO', 'MARZO', 'APRILE', 'MAGGIO', 'GIUGNO', 'LUGLIO', 'AGOSTO', 'SETTEMBRE', 'OTTOBRE', 'NOVEMBRE', 'DICEMBRE'];
-const STATUS_LABEL = { done: 'DONE', partial: 'PARTIAL', skipped: 'SKIPPED' };
+const STATUS_LABEL = { done: 'FATTO', partial: 'PARZIALE', skipped: 'SALTATO' };
 const STATUS_COLOR = { done: 'var(--ok)', partial: 'var(--warn)', skipped: 'var(--skip)' };
 
 const dayKeyOf = (week, day) => week.key + '|' + day.key;
@@ -22,11 +22,21 @@ function computeDayVolume(logs, week, day) {
   return { target, actual };
 }
 
+// What was done of an exercise, against its target: `done` is [{ set, target }], target null when unknown.
+// 'ok' when every planned set was done and reached its target, 'short' when not, 'plain' without targets.
+function doneOf(name, target, done, total, isSkipped) {
+  const hasTargets = done.length > 0 && done.every((d) => d.target);
+  const tone = !hasTargets ? 'plain' : done.length >= total && done.every((d) => metTarget(d.set, d.target)) ? 'ok' : 'short';
+  return {
+    name, target, isSkipped, total, done: done.length, isDone: done.length >= total, tone,
+    doneText: done.length ? setsSummary(done.map((d) => d.set)) : null,
+  };
+}
+
 // One session per non-pending app day plus each Log session of the imported xlsx (minus those the app
 // also has, same date + day — e.g. after re-importing an exported file), newest first, grouped by
 // month; app days without any dated set go last under "SENZA DATA".
 export default function buildHistoryGroups(program, logs, skips, exSkips, sheetHistory) {
-  const fmtSets = (sets) => sets.map((x) => (x.load ? x.load + '×' : '') + x.reps).join(' · ');
   const sameLabel = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
   const sessions = [];
   program.weeks.forEach((week, wi) => week.days.forEach((day, di) => {
@@ -46,16 +56,17 @@ export default function buildHistoryGroups(program, logs, skips, exSkips, sheetH
       date: (status === 'skipped' && skipDate) || dates[dates.length - 1] || null,
       order: wi * 1000 + di,
       label: day.label.toUpperCase(),
-      sub: week.label,
+      sub: weekShort(week).toUpperCase(),
       status: STATUS_LABEL[status],
       dotColor: STATUS_COLOR[status],
       volumePct: target === 0 ? null : Math.round((actual / target) * 100),
       exercises: day.exercises.map((e, i) => {
         const lg = dayLogs[i] || {};
-        const sets = Object.keys(lg).map(Number).sort((x, y) => x - y)
-          .map((no) => ({ reps: lg[no].reps, load: lg[no].load !== undefined ? lg[no].load : e.sets[no - 1].load }));
-        const detail = sets.length + '/' + e.sets.length + (sets.length ? ' · ' + fmtSets(sets) : '');
-        return { name: e.name, detail: daySkips[i] ? (sets.length ? detail + ' · ' : '') + 'SKIPPED' : detail, isDone: sets.length >= e.sets.length };
+        const done = e.sets.flatMap((t, k) => {
+          const l = lg[k + 1];
+          return l ? [{ set: { reps: l.reps, rir: l.rir, load: l.load !== undefined ? l.load : t.load }, target: t }] : [];
+        });
+        return doneOf(e.name, targetSummary(e), done, e.sets.length, !!daySkips[i]);
       }),
     });
   }));
@@ -75,7 +86,18 @@ export default function buildHistoryGroups(program, logs, skips, exSkips, sheetH
       status: null,
       dotColor: 'var(--ok)',
       volumePct: target === 0 ? null : Math.round((actual / target) * 100),
-      exercises: [...byExercise].map(([name, sets]) => ({ name, detail: sets.length + ' sets · ' + fmtSets(sets), isDone: true })),
+      // The program day's exercises in its order, those without a set in the Log as skipped, then any
+      // exercise the Log has that the program day doesn't.
+      exercises: [
+        ...(planDay ? planDay.exercises : []).map((planEx) => {
+          const entry = [...byExercise].find(([name]) => sameLabel(name, planEx.name));
+          const done = entry ? entry[1].map((x) => ({ set: x, target: planEx.sets[x.setNo - 1] || null })) : [];
+          return doneOf(planEx.name, targetSummary(planEx), done, planEx.sets.length, !entry);
+        }),
+        ...[...byExercise]
+          .filter(([name]) => !planDay || !planDay.exercises.some((e) => sameLabel(e.name, name)))
+          .map(([name, sets]) => doneOf(name, null, sets.map((x) => ({ set: x, target: null })), sets.length, false)),
+      ],
     });
   });
   sessions.sort((x, y) => (y.date || '').localeCompare(x.date || '') || y.order - x.order);

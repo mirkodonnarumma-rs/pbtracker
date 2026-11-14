@@ -59,12 +59,12 @@ export default function TodayScreen({
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ ...ellipsis, fontSize: 30, fontWeight: 200, lineHeight: 1.1, letterSpacing: '-.01em', opacity: isSkipped ? .6 : 1 }}>{dayLabel}</div>
           {isSkipped
-            ? <div style={{ fontSize: 12, fontWeight: 500, letterSpacing: '.06em', color: 'var(--acL)', marginTop: 2 }}>SKIPPED</div>
-            : <div style={{ fontSize: 12, color: 'var(--mut)', marginTop: 2 }}>{doneCount} of {totalCount} exercises logged</div>}
+            ? <div style={{ fontSize: 12, fontWeight: 500, letterSpacing: '.06em', color: 'var(--acL)', marginTop: 2 }}>SALTATO</div>
+            : <div style={{ fontSize: 12, color: 'var(--mut)', marginTop: 2 }}>{doneCount} di {totalCount} esercizi registrati</div>}
         </div>
         {canSkip && (
           <button onClick={onToggleSkip} style={{ ...pillStyle(isSkipped), height: 44, flex: 'none', padding: '0 14px', borderRadius: 22, fontSize: 13 }}>
-            {isSkipped ? 'Skipped' : 'Skip day'}
+            {isSkipped ? 'Saltato' : 'Salta giorno'}
           </button>
         )}
       </div>
@@ -78,7 +78,7 @@ export default function TodayScreen({
 
       {programComplete && (
         <div style={{ height: 40, flex: 'none', borderRadius: 20, background: 'var(--surf2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 500, letterSpacing: '.08em' }}>
-          PROGRAM COMPLETE
+          SCHEDA COMPLETATA
         </div>
       )}
       <TabBar screen="today" goToday={() => {}} goProgram={goProgram} goHistory={goHistory} />

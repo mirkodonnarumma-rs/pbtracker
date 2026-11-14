@@ -61,6 +61,9 @@ test('progression keeps the top set per date, oldest first', () => {
   const [ex] = progression(program, logs, []);
   assert.equal(ex.unit, 'kg');
   assert.deepEqual(ex.points.map((p) => [p.date, p.value, p.reps]), [['2026-10-01', 100, 6], ['2026-10-08', 100, 5]]);
+  assert.deepEqual(ex.points.map((p) => [p.done.length, p.where]), [[2, 'Giorno 1 · Sett. 2'], [2, 'Giorno 1 · Sett. 1']]);
+  assert.deepEqual(ex.points[0].done.map((d) => d.target), squat.sets);
+  assert.equal(ex.points[0].plan, squat.sets);
 });
 
 test('progression charts reps without a load, skips undated sets, merges the Log sheet', () => {
@@ -91,10 +94,22 @@ test('buildHistoryGroups groups sessions by month, newest first, with status and
   };
   const groups = buildHistoryGroups(program, logs, {}, {}, []);
   assert.deepEqual(groups.map((g) => g.label), ['NOVEMBRE 2026', 'OTTOBRE 2026']);
-  assert.equal(groups[0].entries[0].status, 'PARTIAL');
+  assert.equal(groups[0].entries[0].status, 'PARZIALE');
   assert.equal(groups[0].entries[0].volumePct, 50);
-  assert.equal(groups[1].entries[0].status, 'DONE');
+  assert.equal(groups[1].entries[0].status, 'FATTO');
   assert.equal(groups[1].entries[0].date, '01/10/2026');
+  const [sq, cu] = groups[0].entries[0].exercises;
+  assert.equal(sq.target, '2 × 5 @ 100 kg · RIR 1');
+  assert.deepEqual([sq.doneText, sq.tone], ['1 × 5 @ 100 kg · RIR 1', 'short'], 'set 2 not done');
+  assert.deepEqual([cu.done, cu.total, cu.isDone, cu.doneText], [0, 1, false, null]);
+  assert.equal(groups[1].entries[0].exercises[0].tone, 'ok');
+});
+
+test('buildHistoryGroups marks a set short of its target', () => {
+  const program = { weeks: [week('W1')] };
+  const logs = { 'W1|D1': { 0: { 1: log(4, 100, '2026-10-01'), 2: log(5, 97.5, '2026-10-01') } } };
+  const [sq] = buildHistoryGroups(program, logs, {}, {}, [])[0].entries[0].exercises;
+  assert.deepEqual([sq.doneText, sq.tone], ['2 × 4–5 @ 97,5–100 kg · RIR 1', 'short']);
 });
 
 test('buildHistoryGroups hides a Log sheet session the app also has, and files skipped days', () => {
@@ -106,8 +121,11 @@ test('buildHistoryGroups hides a Log sheet session the app also has, and files s
   ];
   const groups = buildHistoryGroups(program, logs, { 'W2|D1': '2026-10-03' }, {}, sheet);
   assert.deepEqual(groups.map((g) => g.label), ['OTTOBRE 2026', 'SETTEMBRE 2026']);
-  assert.deepEqual(groups[0].entries.map((e) => e.status), ['SKIPPED', 'PARTIAL']);
+  assert.deepEqual(groups[0].entries.map((e) => e.status), ['SALTATO', 'PARZIALE']);
   assert.equal(groups[1].entries[0].sub, 'XLSX');
+  const [sq, cu] = groups[1].entries[0].exercises;
+  assert.deepEqual([sq.name, sq.isSkipped, sq.doneText], ['Squat', false, '1 × 5 @ 95 kg · RIR 1']);
+  assert.deepEqual([cu.name, cu.isSkipped, cu.done], ['Curl', true, 0], 'in the program day, not in the Log');
 });
 
 test('progressGroups groups exercises with data by program day, the rest under Altri', () => {
@@ -119,5 +137,5 @@ test('progressGroups groups exercises with data by program day, the rest under A
   const logs = { 'W1|D1': { 0: { 1: log(5, 100, '2026-10-01') } }, 'W1|D2': { 0: { 1: log(8, 40, '2026-10-02') } } };
   const sheet = [{ date: '2026-10-05', day: 'x', sets: [{ exercise: 'Row', setNo: 1, load: 50, reps: 10, rir: 1 }] }];
   const groups = progressGroups(program, progression(program, logs, sheet));
-  assert.deepEqual(groups.map((g) => [g.label, g.names]), [['D1', ['Squat']], ['D2', ['Press', 'Squat']], ['Altri', ['Row']]]);
+  assert.deepEqual(groups.map((g) => [g.label, g.names]), [['Giorno 1', ['Squat']], ['Giorno 2', ['Press', 'Squat']], ['Altri', ['Row']]]);
 });

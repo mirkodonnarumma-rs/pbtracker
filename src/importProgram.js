@@ -128,7 +128,7 @@ export async function parseProgramXlsx(arrayBuffer) {
 
       const isRange = (t) => /\d\s*[-–]\s*\d/.test(t);
       const tags = [];
-      if (isRange(repsTxt) || /amrap/i.test(repsTxt)) tags.push('Reps ' + repsTxt);
+      if (isRange(repsTxt) || /amrap/i.test(repsTxt)) tags.push('Rip. ' + repsTxt);
       if (isRange(rirTxt)) tags.push('RIR ' + rirTxt);
       const superset = colIdx.superset != null ? norm(row[colIdx.superset]) : '';
       if (superset) tags.push('Superset ' + superset);

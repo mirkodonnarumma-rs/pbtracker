@@ -47,7 +47,7 @@ function LastTime({ row, date }) {
   if (!row.lastText) return null;
   return (
     <div style={{ flex: 'none', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, padding: '0 6px', fontVariantNumeric: 'tabular-nums' }}>
-      <span style={{ fontSize: 11, fontWeight: 400, letterSpacing: '.04em', color: 'var(--mut)', whiteSpace: 'nowrap' }}>LAST TIME{date && ' · ' + date}</span>
+      <span style={{ fontSize: 11, fontWeight: 400, letterSpacing: '.04em', color: 'var(--mut)', whiteSpace: 'nowrap' }}>ULTIMA VOLTA{date && ' · ' + date}</span>
       <span style={{ fontSize: 13, fontWeight: 400, textAlign: 'right' }}>{row.lastText}</span>
     </div>
   );
@@ -74,7 +74,7 @@ function RepsDial({ row, inc, dec }) {
       <StepButton onClick={dec} label="Meno reps" size={64}>−</StepButton>
       <Ring size={ringSize} stroke={2.6} pct={(row.actual / Math.max(1, row.targetReps)) * 100} {...paint} label={row.actual + ' reps su ' + row.targetReps}>
         <div style={{ fontSize: 'min(72px, 9.5dvh)', fontWeight: 200, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: short ? 'var(--warn)' : 'var(--ink)' }}>{row.actual}</div>
-        <div style={{ fontSize: 11, fontWeight: 400, letterSpacing: short ? 0 : '.08em', color: short ? 'var(--warn)' : 'var(--mut)' }}>{short ? row.delta + ' REPS' : 'REPS'}</div>
+        <div style={{ fontSize: 11, fontWeight: 400, letterSpacing: short ? 0 : '.08em', color: short ? 'var(--warn)' : 'var(--mut)' }}>{short ? row.delta + ' RIP.' : 'RIPETIZIONI'}</div>
       </Ring>
       <StepButton onClick={inc} label="Più reps" size={64}>+</StepButton>
     </div>
@@ -117,11 +117,11 @@ function SetPanel({ row, lastDate, inc, dec, setRir, incLoad, decLoad, setLoad }
   if (row.isUpcoming) {
     return (
       <div className="no-scrollbar" style={{ ...panelStyle, justifyContent: 'flex-start', gap: 24 }}>
-        <PanelHead left={'SET ' + row.no} leftColor="var(--mut)" right={'TARGET ' + row.targetText} />
+        <PanelHead left={'SERIE ' + row.no} leftColor="var(--mut)" right={'OBIETTIVO ' + row.targetText} />
         <LastTime row={row} date={lastDate} />
         <Ring size={ringSize} stroke={1.6} dashed style={{ margin: 'auto' }}>
           <div style={{ fontSize: 'min(72px, 9.5dvh)', fontWeight: 200, lineHeight: 1, color: 'var(--mut)' }}>{row.actual}</div>
-          <div style={{ fontSize: 11, fontWeight: 400, letterSpacing: '.08em', color: 'var(--mut)' }}>REPS</div>
+          <div style={{ fontSize: 11, fontWeight: 400, letterSpacing: '.08em', color: 'var(--mut)' }}>RIPETIZIONI</div>
         </Ring>
       </div>
     );
@@ -129,9 +129,9 @@ function SetPanel({ row, lastDate, inc, dec, setRir, incLoad, decLoad, setLoad }
   return (
     <div className="no-scrollbar" style={{ ...panelStyle, boxShadow: row.isLogged ? 'inset 0 0 0 1px var(--okLine)' : 'none' }}>
       <PanelHead
-        left={'SET ' + row.no + (row.isLogged ? ' · LOGGED' : ' · NOW')}
+        left={'SERIE ' + row.no + (row.isLogged ? ' · REGISTRATA' : ' · ORA')}
         leftColor={row.isLogged ? 'var(--ok)' : 'var(--acL)'}
-        right={'TARGET ' + row.targetText}
+        right={'OBIETTIVO ' + row.targetText}
       />
       <LastTime row={row} date={lastDate} />
       <LoadRow row={row} incLoad={incLoad} decLoad={decLoad} setLoad={setLoad} />
@@ -162,7 +162,7 @@ function WarmupPanel({ warmup, index, update, remove }) {
         <StepButton onClick={() => update({ reps: Math.max(0, warmup.reps - 1) })} label="Meno reps" size={64}>−</StepButton>
         <Ring size={ringSize} stroke={1.6} dashed>
           <div style={{ fontSize: 'min(72px, 9.5dvh)', fontWeight: 200, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{warmup.reps}</div>
-          <div style={{ fontSize: 11, fontWeight: 400, letterSpacing: '.08em', color: 'var(--mut)' }}>REPS</div>
+          <div style={{ fontSize: 11, fontWeight: 400, letterSpacing: '.08em', color: 'var(--mut)' }}>RIPETIZIONI</div>
         </Ring>
         <StepButton onClick={() => update({ reps: Math.min(50, warmup.reps + 1) })} label="Più reps" size={64}>+</StepButton>
       </div>
@@ -228,7 +228,7 @@ function NotesModal({ setRows, defaultSetNo, onSave, onClose }) {
                   fontWeight: on ? 600 : has ? 500 : 400,
                 }}
               >
-                SET {r.no}
+                SERIE {r.no}
               </button>
             );
           })}
@@ -262,18 +262,18 @@ function ExerciseActions({ hasLoggedSets, undoLastSet, resetExercise, showSkip, 
   const btn = { flex: 1, minWidth: 0, padding: '0 6px', borderRadius: 22, fontSize: 11, lineHeight: '13px' };
   return (
     <div style={{ height: 44, flex: 'none', display: 'flex', gap: 6 }}>
-      {hasLoggedSets && <button onClick={undoLastSet} style={{ ...btn, ...pillStyle(false) }}>UNDO LAST SET</button>}
+      {hasLoggedSets && <button onClick={undoLastSet} style={{ ...btn, ...pillStyle(false) }}>ANNULLA ULTIMA SERIE</button>}
       {hasLoggedSets && (
         <button
           onClick={() => { if (armed) { setArmed(false); resetExercise(); } else setArmed(true); }}
           style={{ ...btn, ...pillStyle(armed) }}
         >
-          {armed ? 'TAP AGAIN TO RESET' : 'RESET EXERCISE'}
+          {armed ? 'TOCCA ANCORA PER AZZERARE' : 'AZZERA ESERCIZIO'}
         </button>
       )}
       {showSkip && (
         <button onClick={toggleSkip} style={{ ...btn, ...pillStyle(isSkipped) }}>
-          {isSkipped ? 'SKIPPED — TAP TO UNDO' : 'SKIP EXERCISE'}
+          {isSkipped ? 'SALTATO — TOCCA PER ANNULLARE' : 'SALTA ESERCIZIO'}
         </button>
       )}
     </div>
@@ -287,8 +287,8 @@ function RestBar({ timer, nextSetNo, startRest, toggleRest, resetRest }) {
     return (
       <button onClick={startRest} style={{ ...box, padding: '0 7px 0 18px', border: 0, background: 'var(--hot)', color: 'var(--onHot)', justifyContent: 'space-between', gap: 6, textAlign: 'left', animation: 'restPulse 1.6s ease-in-out infinite' }}>
         <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 9.5, fontWeight: 500, lineHeight: '12px' }}>SET LOGGED — TAP TO START REST</span>
-          <span style={{ fontSize: 18, fontWeight: 500 }}>Start rest</span>
+          <span style={{ fontSize: 9.5, fontWeight: 500, lineHeight: '12px' }}>SERIE REGISTRATA — TOCCA PER IL RECUPERO</span>
+          <span style={{ fontSize: 18, fontWeight: 500 }}>Avvia recupero</span>
         </span>
         <span style={{ ...time, height: 58, flex: 'none', padding: '0 14px', borderRadius: 29, background: 'rgba(0,0,0,.25)', color: '#fff', display: 'flex', alignItems: 'center', fontSize: 26 }}>{timer.label}</span>
       </button>
@@ -314,8 +314,8 @@ function RestBar({ timer, nextSetNo, startRest, toggleRest, resetRest }) {
     return (
       <button onClick={resetRest} style={{ ...box, padding: '0 22px', border: 0, background: 'var(--surf)', boxShadow: 'inset 0 0 0 1.5px var(--ac)', justifyContent: 'space-between', textAlign: 'left' }}>
         <span style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 10, fontWeight: 500, color: 'var(--acL)' }}>REST COMPLETE</span>
-          <span style={{ fontSize: 19, fontWeight: 400 }}>Go — set {nextSetNo}</span>
+          <span style={{ fontSize: 10, fontWeight: 500, color: 'var(--acL)' }}>RECUPERO FINITO</span>
+          <span style={{ fontSize: 19, fontWeight: 400 }}>Vai — serie {nextSetNo}</span>
         </span>
         <span style={{ ...time, fontSize: 30, color: 'var(--acL)' }}>0:00</span>
       </button>
@@ -323,7 +323,7 @@ function RestBar({ timer, nextSetNo, startRest, toggleRest, resetRest }) {
   }
   return (
     <button onClick={startRest} style={{ ...box, padding: '0 6px 0 22px', border: '1px solid var(--ruleS)', background: 'var(--surf)', justifyContent: 'space-between' }}>
-      <span style={{ fontSize: 18, fontWeight: 400 }}>Start rest</span>
+      <span style={{ fontSize: 18, fontWeight: 400 }}>Avvia recupero</span>
       <span style={{ ...time, height: 58, padding: '0 18px', borderRadius: 29, background: 'var(--surf2)', display: 'flex', alignItems: 'center', fontSize: 28 }}>{timer.label}</span>
     </button>
   );
@@ -351,22 +351,22 @@ export default function ActiveScreen({
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 9, minHeight: 0, padding: '8px 16px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none' }}>
-        <button onClick={goToday} aria-label="Back" style={{ width: 44, height: 44, flex: 'none', borderRadius: '50%', border: 0, background: 'var(--surf)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <button onClick={goToday} aria-label="Indietro" style={{ width: 44, height: 44, flex: 'none', borderRadius: '50%', border: 0, background: 'var(--surf)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <BackIcon size={20} stroke="var(--ink)" strokeWidth={1.5} />
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: ex.name.length > 22 ? 20 : 26, fontWeight: 200, lineHeight: 1.1, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{ex.name}</div>
-          {ex.isInProgress && <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: '.08em', color: 'var(--acL)' }}>IN PROGRESS</div>}
-          {ex.isSkipped && <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: '.08em', color: 'var(--mut)' }}>SKIPPED</div>}
+          {ex.isInProgress && <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: '.08em', color: 'var(--acL)' }}>IN CORSO</div>}
+          {ex.isSkipped && <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: '.08em', color: 'var(--mut)' }}>SALTATO</div>}
         </div>
       </div>
       {ex.note && <div style={{ flex: 'none', fontSize: 12.5, lineHeight: '16px', color: 'var(--note)', textWrap: 'pretty' }}>{ex.note}</div>}
 
       <div style={{ height: 46, flex: 'none', display: 'flex', alignItems: 'center', borderRadius: 23, background: 'var(--surf)', padding: '0 14px' }}>
-        <div style={{ fontSize: 10, fontWeight: 400, letterSpacing: '.06em', color: 'var(--mut)', marginRight: 10 }}>OBBIETTIVO</div>
-        <div style={{ flex: 1, textAlign: 'center' }}><div style={statLabel}>SETS</div><div style={statValue}>{ex.setCount}</div></div>
-        <div style={{ flex: 1, textAlign: 'center' }}><div style={statLabel}>REPS</div><div style={statValue}>{ex.repRange}</div></div>
-        <div style={{ flex: 1.5, textAlign: 'center' }}><div style={statLabel}>LOAD KG</div><div style={{ ...statValue, whiteSpace: 'nowrap' }}>{ex.loadRange}</div></div>
+        <div style={{ fontSize: 10, fontWeight: 400, letterSpacing: '.06em', color: 'var(--mut)', marginRight: 10 }}>OBIETTIVO</div>
+        <div style={{ flex: 1, textAlign: 'center' }}><div style={statLabel}>SERIE</div><div style={statValue}>{ex.setCount}</div></div>
+        <div style={{ flex: 1, textAlign: 'center' }}><div style={statLabel}>RIP.</div><div style={statValue}>{ex.repRange}</div></div>
+        <div style={{ flex: 1.5, textAlign: 'center' }}><div style={statLabel}>CARICO KG</div><div style={{ ...statValue, whiteSpace: 'nowrap' }}>{ex.loadRange}</div></div>
         <div style={{ flex: 1, textAlign: 'center' }}><div style={statLabel}>RIR</div><div style={statValue}>{ex.rirRange}</div></div>
       </div>
 
@@ -396,8 +396,8 @@ export default function ActiveScreen({
             tone={r.isLogged ? (r.short ? 'warn' : 'ok') : r.isActive ? 'now' : 'plain'}
             on={pickedWarm === null && r.no === row.no}
             onClick={() => setPick(r.isActive ? null : { no: r.no })}
-            label={'SET ' + r.no}
-            sub={r.isLogged ? r.actual + (r.rir == null ? '' : ' · RIR ' + r.rir) : r.isActive ? 'NOW' : '—'}
+            label={'SERIE ' + r.no}
+            sub={r.isLogged ? r.actual + (r.rir == null ? '' : ' · RIR ' + r.rir) : r.isActive ? 'ORA' : '—'}
           />
         ))}
       </div>

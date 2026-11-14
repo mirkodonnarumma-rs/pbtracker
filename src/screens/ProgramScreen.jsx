@@ -39,7 +39,7 @@ function ExerciseTargets({ p }) {
     <div style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '3px 0', borderTop: '1px solid var(--hair)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
         <span style={{ fontSize: 13.5, lineHeight: '17px', fontWeight: 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
-        <span style={{ flex: 'none', fontSize: 10.5, color: 'var(--mut)' }}>REST {p.rest}</span>
+        <span style={{ flex: 'none', fontSize: 10.5, color: 'var(--mut)' }}>RECUPERO {p.rest}</span>
       </div>
       {p.groups.map((g) => (
         <div key={g.sets} style={{ ...tableCols, fontSize: 12.5, lineHeight: '16px', fontVariantNumeric: 'tabular-nums' }}>
@@ -49,13 +49,13 @@ function ExerciseTargets({ p }) {
           <span style={{ color: 'var(--acL)', fontWeight: 400 }}>{g.rir}</span>
         </div>
       ))}
-      {p.varies && <div style={{ fontSize: 11, lineHeight: '14px', color: 'var(--mut)' }}>Top set heavier, back-off sets at fixed RIR</div>}
+      {p.varies && <div style={{ fontSize: 11, lineHeight: '14px', color: 'var(--mut)' }}>Prima serie più pesante, le altre a RIR fisso</div>}
     </div>
   );
 }
 
 export default function ProgramScreen({
-  programSummary, weeksStrip, trainingDays, selectedDayIdx,
+  weeksStrip, trainingDays, selectedDayIdx,
   onImportFile, importError, hasImportedProgram,
   onExportFile, exportError,
   pendingImport, confirmImport, cancelImport, backup, restoreBackup,
@@ -63,7 +63,7 @@ export default function ProgramScreen({
 }) {
   const [dayIdx, setDayIdx] = useState(selectedDayIdx);
   const day = trainingDays[Math.min(dayIdx, trainingDays.length - 1)];
-  const dayTabs = trainingDays.map((d, i) => ({ key: d.key, label: d.key, isSelected: d === day, onClick: () => setDayIdx(i) }));
+  const dayTabs = trainingDays.map((d, i) => ({ key: d.key, label: d.name, isSelected: d === day, onClick: () => setDayIdx(i) }));
   const error = { fontSize: 12.5, fontWeight: 500, color: 'var(--note)', padding: '0 6px', textWrap: 'pretty' };
 
   return (
@@ -86,7 +86,7 @@ export default function ProgramScreen({
       <div style={{ height: 44, flex: 'none', display: 'flex', gap: 6 }}>
         <label style={{ flex: 1, minWidth: 0, borderRadius: 22, border: '1px dashed var(--acLine)', color: 'var(--acL)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 11.5, fontWeight: 500 }}>
           <span style={{ fontSize: 16, fontWeight: 300 }}>+</span>
-          {hasImportedProgram ? 'UPDATE PROGRAM' : 'UPLOAD PROGRAM'}
+          {hasImportedProgram ? 'AGGIORNA SCHEDA' : 'CARICA SCHEDA'}
           <input
             type="file"
             accept=".xlsx"
@@ -95,7 +95,7 @@ export default function ProgramScreen({
           />
         </label>
         <button onClick={onExportFile} style={{ ...pillStyle(false), flex: 1, minWidth: 0, borderRadius: 22, fontSize: 11.5, fontWeight: 500 }}>
-          EXPORT UPDATED XLSX
+          ESPORTA XLSX AGGIORNATO
         </button>
       </div>
       {backup && (
@@ -106,10 +106,8 @@ export default function ProgramScreen({
       {importError && <div style={error}>{importError}</div>}
       {exportError && <div style={error}>{exportError}</div>}
 
-      <div style={{ flex: 'none', fontSize: 12, lineHeight: '16px', color: 'var(--mut)', padding: '0 6px' }}>{programSummary}</div>
       <WeekStrip weeks={weeksStrip} />
 
-      <div style={{ flex: 'none', fontSize: 11, fontWeight: 400, letterSpacing: '.06em', color: 'var(--mut)', padding: '0 6px' }}>TARGETS FOR TRAINING DAYS</div>
       <DayStrip days={dayTabs} />
 
       <div className="no-scrollbar" style={{ flex: 1, minHeight: 0, overflowY: 'auto', borderRadius: 30, background: 'var(--surf)', padding: '10px 16px 6px', display: 'flex', flexDirection: 'column' }}>
@@ -118,7 +116,7 @@ export default function ProgramScreen({
           <span style={{ flex: 'none', fontSize: 12, color: 'var(--mut)' }}>{day.summary}</span>
         </div>
         <div style={{ ...tableCols, flex: 'none', fontSize: 10, fontWeight: 400, color: 'var(--mut)', margin: '4px 0 2px' }}>
-          <span>SET</span><span>REPS</span><span>LOAD</span><span>RIR</span>
+          <span>SERIE</span><span>RIP.</span><span>CARICO</span><span>RIR</span>
         </div>
         {day.programTable.map((p) => <ExerciseTargets key={p.name} p={p} />)}
       </div>

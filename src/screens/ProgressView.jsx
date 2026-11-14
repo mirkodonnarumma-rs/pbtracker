@@ -1,57 +1,117 @@
 import { useState } from 'react';
+import { metTarget, num, setsSummary } from '../exercises';
 import { ChevronRightIcon } from '../icons';
 
 const MAX_POINTS = 16;
 
 const dayMonth = (date) => date.split('-').reverse().slice(0, 2).join('/');
 const fullDate = (date) => date.split('-').reverse().join('/');
-const number = (v) => String(Math.round(v * 100) / 100);
+const sign = (d) => (d > 0 ? '+' : '−');
 
 function pointText(p, unit) {
-  return (unit === 'kg' ? number(p.load) + ' kg × ' : '') + p.reps + (unit === 'kg' ? '' : ' reps');
+  return unit === 'kg' ? num(p.load) + ' kg × ' + p.reps : p.reps + ' rip.';
 }
 
-// The y position of each point, in % from the top, with a margin so markers stay inside the plot.
-function scale(points) {
-  const values = points.map((p) => p.value);
-  const lo = Math.min(...values);
-  const hi = Math.max(...values);
-  const span = hi - lo;
-  return { lo, hi, y: (v) => (span === 0 ? 50 : 88 - ((v - lo) / span) * 76) };
+// How `a` compares with an earlier session `b`: the load first, the reps when the load is the same.
+function compare(a, b, unit) {
+  const dl = unit === 'kg' ? a.load - b.load : 0;
+  const dr = a.reps - b.reps;
+  if (dl) return { text: sign(dl) + num(Math.abs(dl)) + ' kg', tone: dl > 0 ? 'up' : 'down' };
+  if (dr) return { text: sign(dr) + Math.abs(dr) + ' rip.', tone: dr > 0 ? 'up' : 'down' };
+  return { text: 'uguale', tone: 'same' };
+}
+const TONE = { up: 'var(--ok)', down: 'var(--note)', same: 'var(--mut)' };
+
+// A session against the plan: the planned sets and the sets as done, both as 'serie × rip. @ kg · RIR'.
+// Green when every planned set was done and reached its target, amber when not.
+function versusPlan(p) {
+  const doneText = setsSummary(p.done.map((d) => d.set));
+  if (!p.plan) return { planText: null, doneText, color: 'var(--ink)' };
+  const met = p.done.length >= p.plan.length && p.done.every((d) => metTarget(d.set, d.target));
+  return { planText: setsSummary(p.plan), doneText, color: met ? 'var(--ok)' : 'var(--warn)' };
+}
+
+// An axis that reads in round numbers: 3–5 ticks at a step of 1, 2, 2.5 or 5 × 10ⁿ. A flat line gets one
+// step of room on each side, so it sits in the middle instead of on an edge.
+function axis(values) {
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const niceStep = (raw) => {
+    const mag = 10 ** Math.floor(Math.log10(raw));
+    return [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw);
+  };
+  let lo;
+  let hi;
+  let step;
+  if (max === min) {
+    step = niceStep(Math.max(max * 0.2, 1));
+    lo = Math.max(0, min - step);
+    hi = lo + 2 * step;
+  } else {
+    step = niceStep((max - min) / 3);
+    lo = Math.floor(min / step) * step;
+    hi = Math.ceil(max / step) * step;
+  }
+  const ticks = [];
+  for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v * 100) / 100);
+  // % from the top of the plot; the top 14% stays free for the reps over each point.
+  return { ticks, y: (v) => 14 + ((hi - v) / (hi - lo)) * 80 };
+}
+
+// Which dates get a label under the axis: all of them while they fit, else about five, always the last.
+function labelled(n) {
+  if (n <= 6) return () => true;
+  const every = Math.ceil(n / 5);
+  return (i) => i === n - 1 || (i % every === 0 && n - 1 - i >= every / 2);
 }
 
 function Chart({ points, unit, selected, onSelect }) {
-  const { lo, hi, y } = scale(points);
-  const x = (i) => (points.length === 1 ? 50 : 4 + (i / (points.length - 1)) * 92);
+  const { ticks, y } = axis(points.map((p) => p.value));
+  const x = (i) => (points.length === 1 ? 50 : 6 + (i / (points.length - 1)) * 88);
   const line = points.map((p, i) => x(i) + ',' + y(p.value)).join(' ');
-  const levels = lo === hi ? [lo] : [hi, lo];
+  const showLabel = labelled(points.length);
+  const showReps = unit === 'kg' && points.length <= 8;
+  const small = { fontSize: 10.5, color: 'var(--mut)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
   return (
-    <div style={{ flex: 1, minHeight: 120, display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
-        {levels.map((v) => (
-          <div key={v} style={{ position: 'absolute', left: 0, right: 0, top: y(v) + '%', borderTop: '1px solid var(--hair)' }}>
-            <span style={{ position: 'absolute', left: 0, bottom: 2, fontSize: 11, color: 'var(--mut)', fontVariantNumeric: 'tabular-nums' }}>{number(v)}</span>
-          </div>
+    <div style={{ flex: '3 1 0', minHeight: 140, display: 'grid', gridTemplateColumns: '30px 1fr', gridTemplateRows: '1fr 18px', columnGap: 6 }}>
+      <div style={{ position: 'relative' }}>
+        <span style={{ ...small, position: 'absolute', top: 0, left: 0, letterSpacing: '.06em' }}>{unit === 'kg' ? 'KG' : 'RIP.'}</span>
+        {ticks.map((v) => (
+          <span key={v} style={{ ...small, position: 'absolute', right: 0, top: y(v) + '%', transform: 'translateY(-50%)' }}>{num(v)}</span>
         ))}
-        <div style={{ position: 'absolute', top: 0, bottom: 0, left: x(selected) + '%', borderLeft: '1px solid var(--ruleS)' }} />
+      </div>
+      <div style={{ position: 'relative', minHeight: 0 }}>
+        {ticks.map((v) => (
+          <div key={v} style={{ position: 'absolute', left: 0, right: 0, top: y(v) + '%', borderTop: '1px solid var(--hair)' }} />
+        ))}
+        {selected >= 0 && <div style={{ position: 'absolute', top: '8%', bottom: 0, left: x(selected) + '%', borderLeft: '1px dashed var(--rule)' }} />}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'block' }}>
           {points.length > 1 && <polyline points={line} fill="none" stroke="var(--ac)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
         </svg>
-        {points.map((p, i) => (
-          <div
-            key={p.date}
-            style={{
-              position: 'absolute', left: x(i) + '%', top: y(p.value) + '%', transform: 'translate(-50%, -50%)', borderRadius: '50%',
-              width: i === selected ? 14 : 8, height: i === selected ? 14 : 8,
-              background: i === selected ? 'var(--ac)' : 'var(--surf)', border: '2px solid var(--ac)', boxShadow: '0 0 0 2px var(--surf)',
-            }}
-          />
-        ))}
+        {points.map((p, i) => {
+          const on = i === selected;
+          return (
+            <div key={p.date}>
+              <div
+                style={{
+                  position: 'absolute', left: x(i) + '%', top: y(p.value) + '%', transform: 'translate(-50%, -50%)', borderRadius: '50%',
+                  width: on ? 14 : 8, height: on ? 14 : 8,
+                  background: on ? 'var(--ac)' : 'var(--surf)', border: '2px solid var(--ac)', boxShadow: '0 0 0 2px var(--surf)',
+                }}
+              />
+              {(showReps || (unit === 'kg' && on)) && (
+                <span style={{ ...small, position: 'absolute', left: x(i) + '%', top: y(p.value) + '%', transform: 'translate(-50%, -150%)', marginTop: -4, color: on ? 'var(--ink)' : 'var(--mut)', fontWeight: on ? 500 : 300 }}>
+                  ×{p.reps}
+                </span>
+              )}
+            </div>
+          );
+        })}
         <div style={{ position: 'absolute', inset: 0, display: 'flex' }}>
           {points.map((p, i) => (
             <button
               key={p.date}
-              onClick={() => onSelect(i)}
+              onClick={() => onSelect(p.date)}
               aria-label={fullDate(p.date) + ': ' + pointText(p, unit)}
               aria-pressed={i === selected}
               style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent' }}
@@ -59,46 +119,99 @@ function Chart({ points, unit, selected, onSelect }) {
           ))}
         </div>
       </div>
-      <div style={{ flex: 'none', display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--mut)', fontVariantNumeric: 'tabular-nums' }}>
-        <span>{dayMonth(points[0].date)}</span>
-        {points.length > 1 && <span>{dayMonth(points[points.length - 1].date)}</span>}
+      <div />
+      <div style={{ position: 'relative' }}>
+        {points.map((p, i) => showLabel(i) && (
+          <span
+            key={p.date}
+            style={{
+              ...small, position: 'absolute', bottom: 0, left: x(i) + '%', transform: 'translateX(-50%)',
+              color: i === selected ? 'var(--ink)' : 'var(--mut)', fontWeight: i === selected ? 500 : 300,
+            }}
+          >
+            {dayMonth(p.date)}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Every session of the exercise, newest first: when and where, what the plan asked for and what was done.
+const tag = { fontSize: 9.5, fontWeight: 300, letterSpacing: '.06em', color: 'var(--mut)', marginRight: 6 };
+
+function SessionList({ points, selectedDate, onSelect }) {
+  const rows = [...points].reverse();
+  return (
+    <div style={{ flex: '2 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ flex: 'none', display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 400, letterSpacing: '.06em', color: 'var(--mut)', paddingBottom: 4 }}>
+        <span>SESSIONI</span>
+        <span>{points.length}{points.length > MAX_POINTS ? ' · NEL GRAFICO LE ULTIME ' + MAX_POINTS : ''}</span>
+      </div>
+      <div className="no-scrollbar" style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+        {rows.map((p) => {
+          const on = p.date === selectedDate;
+          const { planText, doneText, color } = versusPlan(p);
+          return (
+            <button
+              key={p.date}
+              onClick={() => onSelect(p.date)}
+              aria-pressed={on}
+              style={{ width: '100%', border: 0, borderTop: '1px solid var(--hair)', background: on ? 'var(--surf2)' : 'transparent', borderRadius: on ? 12 : 0, padding: '5px 8px', display: 'flex', flexDirection: 'column', gap: 1, textAlign: 'left', fontVariantNumeric: 'tabular-nums' }}
+            >
+              <span style={{ width: '100%', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, lineHeight: '17px' }}>
+                <span style={{ fontSize: 13, color: on ? 'var(--ink)' : 'var(--mut)', whiteSpace: 'nowrap' }}>{fullDate(p.date)}</span>
+                <span style={{ flex: 'none', fontSize: 12.5, color: 'var(--mut)', whiteSpace: 'nowrap' }}>
+                  <span style={tag}>PREVISTO</span>{planText || '—'}
+                </span>
+              </span>
+              <span style={{ width: '100%', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, lineHeight: '17px' }}>
+                <span style={{ minWidth: 0, fontSize: 11.5, color: 'var(--mut)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.where}</span>
+                <span style={{ flex: 'none', fontSize: 12.5, fontWeight: 400, color, whiteSpace: 'nowrap' }}>
+                  <span style={tag}>FATTO</span>{doneText}
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
 }
 
 function ExerciseProgress({ exercise }) {
-  const points = exercise.points.slice(-MAX_POINTS);
-  const [selected, setSelected] = useState(points.length - 1);
-  const point = points[Math.min(selected, points.length - 1)];
-  const first = points[0];
-  const change = point.value - first.value;
-  const recent = points.slice(-4).reverse();
+  const { unit } = exercise;
+  const all = exercise.points;
+  const points = all.slice(-MAX_POINTS);
+  const [selectedDate, setSelectedDate] = useState(all[all.length - 1].date);
+  const allIdx = Math.max(0, all.findIndex((p) => p.date === selectedDate));
+  const point = all[allIdx];
+  const first = all[0];
+  const sinceFirst = compare(point, first, unit);
   return (
     <div style={{ flex: 1, minHeight: 0, borderRadius: 30, background: 'var(--surf)', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10, fontVariantNumeric: 'tabular-nums' }}>
-      <div style={{ flex: 'none', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-        <span style={{ fontSize: 30, fontWeight: 200, lineHeight: 1.1, whiteSpace: 'nowrap' }}>{pointText(point, exercise.unit)}</span>
-        <span style={{ fontSize: 12, color: 'var(--mut)', whiteSpace: 'nowrap' }}>{fullDate(point.date)}{point.rir == null ? '' : ' · RIR ' + point.rir}</span>
-      </div>
-      <div style={{ flex: 'none', fontSize: 12.5, lineHeight: '16px', color: 'var(--mut)' }}>
-        {points.length === 1
-          ? 'Serve almeno un\'altra sessione per vedere l\'andamento.'
-          : point === first
-            ? 'Prima sessione del grafico'
-            : (change >= 0 ? '+' : '−') + number(Math.abs(change)) + ' ' + exercise.unit + ' dal ' + dayMonth(first.date)}
-      </div>
-      <Chart points={points} unit={exercise.unit} selected={Math.min(selected, points.length - 1)} onSelect={setSelected} />
       <div style={{ flex: 'none' }}>
-        <div style={{ fontSize: 11, fontWeight: 400, letterSpacing: '.06em', color: 'var(--mut)', paddingBottom: 4 }}>
-          {exercise.points.length > MAX_POINTS ? 'ULTIME SESSIONI · GRAFICO: ULTIME ' + MAX_POINTS : 'ULTIME SESSIONI'}
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+          <span style={{ fontSize: 30, fontWeight: 200, lineHeight: 1.1, whiteSpace: 'nowrap' }}>{pointText(point, unit)}</span>
+          <span style={{ fontSize: 12, color: 'var(--mut)', whiteSpace: 'nowrap' }}>{fullDate(point.date)}{point.rir == null ? '' : ' · RIR ' + point.rir}</span>
         </div>
-        {recent.map((p) => (
-          <div key={p.date} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '5px 0', borderTop: '1px solid var(--hair)', fontSize: 12.5 }}>
-            <span style={{ color: 'var(--mut)' }}>{fullDate(p.date)}</span>
-            <span>{pointText(p, exercise.unit)}{p.rir == null ? '' : ' · RIR ' + p.rir}</span>
-          </div>
-        ))}
+        <div style={{ fontSize: 12.5, lineHeight: '16px', color: 'var(--mut)', marginTop: 4 }}>
+          {all.length === 1
+            ? 'Prima sessione: dalla prossima vedrai l\'andamento.'
+            : point === first
+              ? 'Prima sessione registrata'
+              : (
+                <>
+                  <span style={{ color: TONE[sinceFirst.tone], fontWeight: 400 }}>
+                    {sinceFirst.tone === 'same' ? 'Come' : sinceFirst.text + ' rispetto'}
+                  </span>
+                  {sinceFirst.tone === 'same' ? ' la prima sessione, il ' : ' alla prima sessione, il '}{dayMonth(first.date)}
+                </>
+              )}
+        </div>
       </div>
+      <Chart points={points} unit={unit} selected={points.indexOf(point)} onSelect={setSelectedDate} />
+      <SessionList points={all} selectedDate={point.date} onSelect={setSelectedDate} />
     </div>
   );
 }
@@ -106,14 +219,14 @@ function ExerciseProgress({ exercise }) {
 function deltaOf(exercise) {
   const { points, unit } = exercise;
   if (points.length < 2) return null;
-  const d = points[points.length - 1].value - points[0].value;
-  return { text: (d > 0 ? '+' : d < 0 ? '−' : '±') + number(Math.abs(d)) + ' ' + unit, color: d > 0 ? 'var(--ok)' : d < 0 ? 'var(--note)' : 'var(--mut)' };
+  const d = compare(points[points.length - 1], points[0], unit);
+  return { text: d.tone === 'same' ? '±0' : d.text, color: TONE[d.tone] };
 }
 
 function Sparkline({ points }) {
   const pts = points.slice(-MAX_POINTS);
   if (pts.length < 2) return <span style={{ width: 44, flex: 'none' }} />;
-  const { y } = scale(pts);
+  const { y } = axis(pts.map((p) => p.value));
   const line = pts.map((p, i) => (i / (pts.length - 1)) * 100 + ',' + y(p.value)).join(' ');
   return (
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="44" height="20" aria-hidden="true" style={{ flex: 'none', display: 'block' }}>
@@ -157,14 +270,14 @@ function PickerSheet({ groups, byName, current, onPick, onClose }) {
           <button onClick={onClose} aria-label="Chiudi" style={{ width: 44, height: 44, flex: 'none', borderRadius: '50%', border: 0, background: 'var(--surf2)', fontSize: 22 }}>×</button>
         </div>
         {groups.length > 1 && (
-          <div style={{ height: 44, flex: 'none', display: 'flex', gap: 2, borderRadius: 22, background: 'var(--surf2)' }}>
+          <div className="no-scrollbar" style={{ height: 44, flex: 'none', display: 'flex', gap: 2, borderRadius: 22, background: 'var(--surf2)', overflowX: 'auto' }}>
             {groups.map((g) => (
               <button
                 key={g.key}
                 onClick={() => setGroupKey(g.key)}
                 aria-pressed={g.key === group.key}
                 style={{
-                  flex: 1, minWidth: 0, border: 0, borderRadius: 22, fontSize: 14, position: 'relative',
+                  flex: '1 0 auto', padding: '0 12px', border: 0, borderRadius: 22, fontSize: 13.5, position: 'relative', whiteSpace: 'nowrap',
                   background: g.key === group.key ? 'var(--acD)' : 'transparent',
                   color: g.key === group.key ? '#fff' : 'var(--mut)',
                   fontWeight: g.key === group.key ? 500 : 400,
@@ -222,7 +335,7 @@ export default function ProgressView({ exercises, groups }) {
   if (!exercise) {
     return (
       <div style={{ flex: 'none', borderRadius: 26, border: '1px solid var(--rule)', padding: '14px 18px', fontSize: 13.5, color: 'var(--mut)', textWrap: 'pretty' }}>
-        Nessun dato ancora. Registra qualche set per vedere come cresce ogni esercizio.
+        Nessun dato ancora. Registra qualche serie per vedere come cresce ogni esercizio.
       </div>
     );
   }
@@ -242,7 +355,7 @@ export default function ProgressView({ exercises, groups }) {
         >
           <span style={{ maxWidth: '100%', fontSize: 14, lineHeight: '17px', fontWeight: 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{exercise.name}</span>
           <span style={{ fontSize: 10, lineHeight: '12px', letterSpacing: '.06em', color: 'var(--mut)', fontVariantNumeric: 'tabular-nums' }}>
-            {(group ? group.label + ' · ' : '') + (idx + 1) + '/' + order.length + ' ▾'}
+            {(group ? group.label.toUpperCase() + ' · ' : '') + (idx + 1) + '/' + order.length + ' ▾'}
           </span>
         </button>
         <PagerButton label="Esercizio successivo" onClick={step(1)} />

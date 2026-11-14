@@ -1,7 +1,7 @@
 export const EXERCISES = [
   {
     name: 'BACK SQUAT',
-    note: 'Belt on. Brace hard before the unrack.',
+    note: 'Con la cintura. Addome contratto prima di staccare il bilanciere.',
     rest: 180,
     sets: [
       { reps: 5, load: 105, rir: 1 },
@@ -12,7 +12,7 @@ export const EXERCISES = [
   },
   {
     name: 'ROMANIAN DEADLIFT',
-    note: 'Hinge from the hips. Bar tight to the thighs.',
+    note: 'Spingi indietro le anche. Bilanciere attaccato alle cosce.',
     rest: 120,
     sets: [
       { reps: 8, load: 80, rir: 2 },
@@ -22,7 +22,7 @@ export const EXERCISES = [
   },
   {
     name: 'LEG PRESS',
-    note: 'Feet mid-platform. Stop short of lockout.',
+    note: 'Piedi a metà pedana. Non bloccare le ginocchia.',
     rest: 120,
     sets: [
       { reps: 8, load: 200, rir: 1 },
@@ -32,7 +32,7 @@ export const EXERCISES = [
   },
   {
     name: 'BULGARIAN SPLIT SQUAT',
-    note: 'Torso at 90°. Front knee tracks over the toe.',
+    note: 'Busto a 90°. Ginocchio avanti in linea con la punta.',
     rest: 90,
     sets: [
       { reps: 10, load: 22.5, rir: 2 },
@@ -42,7 +42,7 @@ export const EXERCISES = [
   },
   {
     name: 'SEATED LEG CURL',
-    note: 'One-second pause at full contraction.',
+    note: 'Un secondo di pausa in massima contrazione.',
     rest: 60,
     sets: [
       { reps: 12, load: 45, rir: 1 },
@@ -52,7 +52,7 @@ export const EXERCISES = [
   },
   {
     name: 'STANDING CALF RAISE',
-    note: 'Full stretch at the bottom, no bounce.',
+    note: 'Allungamento completo in basso, senza rimbalzo.',
     rest: 60,
     sets: [
       { reps: 15, load: 60, rir: 0 },
@@ -63,7 +63,7 @@ export const EXERCISES = [
   },
   {
     name: 'HANGING LEG RAISE',
-    note: 'No swing. Lower slowly.',
+    note: 'Senza slancio. Scendi lentamente.',
     rest: 60,
     sets: [
       { reps: 12, load: null, rir: 2 },
@@ -85,7 +85,7 @@ export const DEFAULT_PROGRAM = {
       key: 'W1',
       label: 'W1',
       sub: null,
-      days: [{ key: 'D1', label: 'LOWER · SQUAT FOCUS', exercises: EXERCISES }],
+      days: [{ key: 'D1', label: 'GAMBE · FOCUS SQUAT', exercises: EXERCISES }],
     },
   ],
 };
@@ -94,9 +94,19 @@ export const DEFAULT_LOGS = {
   'W1|D1': INITIAL_LOGS,
 };
 
-export function loadTxt(l) {
-  return l == null ? 'BW' : String(l) + ' kg';
+// Weight and reps as shown everywhere: Italian decimal comma, bodyweight spelled out.
+export function num(v) {
+  return String(Math.round(v * 100) / 100).replace('.', ',');
 }
+
+export function loadTxt(l) {
+  return l == null ? 'corpo libero' : num(l) + ' kg';
+}
+
+// Week and day keys ('W3', 'D2') stay as stored; these are their names on screen.
+export const weekName = (week) => 'Settimana ' + week.key.replace(/^W/, '');
+export const weekShort = (week) => 'Sett. ' + week.key.replace(/^W/, '');
+export const dayName = (day) => 'Giorno ' + day.key.replace(/^D/, '');
 
 export function mmss(s) {
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -105,7 +115,7 @@ export function mmss(s) {
 export function range(a) {
   const lo = Math.min(...a);
   const hi = Math.max(...a);
-  return lo === hi ? String(lo) : lo + '–' + hi;
+  return lo === hi ? num(lo) : num(lo) + '–' + num(hi);
 }
 
 // `skippedEx` maps exercise index → skip date: a skipped exercise counts as resolved. A day where
@@ -118,10 +128,19 @@ export function dayStatus(day, dayLogs, isSkipped, skippedEx = {}) {
   return anyLogged || day.exercises.some((e, i) => skippedEx[i]) ? 'partial' : 'pending';
 }
 
-export function targetSummary(ex) {
-  const reps = [...new Set(ex.sets.map((s) => s.reps))];
-  const loads = [...new Set(ex.sets.map((s) => s.load))];
-  const rirs = [...new Set(ex.sets.map((s) => s.rir))].sort();
-  const loadStr = loads[0] == null ? 'BW' : range(loads) + ' kg';
-  return ex.sets.length + ' × ' + range(reps) + ' @ ' + loadStr + ' · RIR ' + range(rirs);
+// Sets as 'serie × rip. @ kg · RIR', with ranges where they differ: '3 × 6–8 @ 50 kg · RIR 1–2'. Works for
+// targets and for sets as done (a done set may have no RIR: then it's left out).
+export function setsSummary(sets) {
+  const reps = [...new Set(sets.map((s) => s.reps))];
+  const loads = [...new Set(sets.map((s) => s.load))];
+  const rirs = [...new Set(sets.map((s) => s.rir).filter((r) => r != null))];
+  const loadStr = loads[0] == null ? 'corpo libero' : range(loads) + ' kg';
+  return sets.length + ' × ' + range(reps) + ' @ ' + loadStr + (rirs.length ? ' · RIR ' + range(rirs) : '');
 }
+
+export function targetSummary(ex) {
+  return setsSummary(ex.sets);
+}
+
+// Whether a done set reached its target: as many reps, as much load.
+export const metTarget = (set, target) => !!target && set.reps >= target.reps && (set.load || 0) >= (target.load || 0);

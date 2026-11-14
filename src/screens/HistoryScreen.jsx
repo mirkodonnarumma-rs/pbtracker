@@ -5,7 +5,7 @@ import TabBar from './TabBar';
 import pillStyle from './pillStyle';
 import { Ring } from './ui';
 
-const STATUS_TEXT = { PARTIAL: 'var(--warn)', SKIPPED: 'var(--skip)' };
+const STATUS_TEXT = { PARZIALE: 'var(--warn)', SALTATO: 'var(--skip)' };
 
 function summaryOf(h) {
   const volume = h.volumePct != null ? h.volumePct + '%' : '';
@@ -18,7 +18,7 @@ function SubTag({ children }) {
 }
 
 function HistoryRow({ h, first, onOpen }) {
-  const canOpen = h.exercises.some((ex) => ex.detail);
+  const canOpen = h.exercises.length > 0;
   return (
     <button
       onClick={canOpen ? onOpen : undefined}
@@ -30,6 +30,36 @@ function HistoryRow({ h, first, onOpen }) {
       <span style={{ flex: '1 0 auto', textAlign: 'right', fontSize: 12, color: STATUS_TEXT[h.status] || 'var(--mut)', whiteSpace: 'nowrap' }}>{summaryOf(h)}</span>
       {h.status !== h.date && <span style={{ flex: 'none', fontSize: 11, color: 'var(--mut)' }}>{h.date}</span>}
     </button>
+  );
+}
+
+const TONE_COLOR = { ok: 'var(--ok)', short: 'var(--warn)', plain: 'var(--ink)' };
+const rowLabel = { width: 64, flex: 'none', fontSize: 9.5, lineHeight: '18px', letterSpacing: '.06em', color: 'var(--mut)' };
+
+// One exercise of a session: what the program asked for, then what was done, in the same form, coloured
+// green when every set reached its target.
+function SessionExercise({ ex }) {
+  return (
+    <div style={{ padding: '7px 0', borderTop: '1px solid var(--hair)', display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+        <span style={{ minWidth: 0, fontSize: 13.5, lineHeight: '17px', fontWeight: 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ex.name}</span>
+        <span style={{ flex: 'none', fontSize: 11, color: ex.isSkipped ? 'var(--skip)' : ex.isDone ? 'var(--ok)' : 'var(--warn)' }}>
+          {ex.isSkipped ? 'SALTATO' : ex.done + '/' + ex.total + ' SERIE'}
+        </span>
+      </div>
+      {ex.target && (
+        <div style={{ display: 'flex', gap: 6 }}>
+          <span style={rowLabel}>PREVISTO</span>
+          <span style={{ fontSize: 12.5, lineHeight: '18px', color: 'var(--mut)' }}>{ex.target}</span>
+        </div>
+      )}
+      <div style={{ display: 'flex', gap: 6 }}>
+        <span style={rowLabel}>FATTO</span>
+        <span style={{ fontSize: 12.5, lineHeight: '18px', fontWeight: 400, color: ex.doneText ? TONE_COLOR[ex.tone] : 'var(--mut)' }}>
+          {ex.doneText || '—'}
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -60,13 +90,12 @@ function SessionSheet({ h, onClose }) {
           </div>
           <button onClick={onClose} aria-label="Chiudi" style={{ width: 44, height: 44, flex: 'none', borderRadius: '50%', border: 0, background: 'var(--surf2)', fontSize: 22 }}>×</button>
         </div>
+        <div style={{ display: 'flex', gap: 12, fontSize: 11, color: 'var(--mut)' }}>
+          <span><span style={{ color: 'var(--ok)' }}>●</span> obiettivo raggiunto</span>
+          <span><span style={{ color: 'var(--warn)' }}>●</span> sotto l'obiettivo</span>
+        </div>
         <div>
-          {h.exercises.map((ex) => (
-            <div key={ex.name} style={{ padding: '6px 0', borderTop: '1px solid var(--hair)' }}>
-              <div style={{ fontSize: 13.5, lineHeight: '17px', fontWeight: 400, color: ex.isDone ? 'var(--ink)' : 'var(--mut)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ex.name}</div>
-              <div style={{ fontSize: 12, lineHeight: '16px', color: ex.isDone ? 'var(--ok)' : 'var(--note)' }}>{ex.detail}</div>
-            </div>
-          ))}
+          {h.exercises.map((ex) => <SessionExercise key={ex.name} ex={ex} />)}
         </div>
       </div>
     </div>
@@ -98,11 +127,11 @@ export default function HistoryScreen({ historyGroups, progress, progressGroups,
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6, minHeight: 0, padding: '8px 16px' }}>
       <div style={{ height: 44, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingLeft: 6 }}>
         <div>
-          <div style={{ fontSize: 28, fontWeight: 200, lineHeight: '30px', letterSpacing: '-.01em' }}>History</div>
-          <div style={{ fontSize: 10, fontWeight: 400, lineHeight: '12px', letterSpacing: '.06em', color: 'var(--mut)' }}>TARGET VS ACTUAL</div>
+          <div style={{ fontSize: 28, fontWeight: 200, lineHeight: '30px', letterSpacing: '-.01em' }}>Storico</div>
+          <div style={{ fontSize: 10, fontWeight: 400, lineHeight: '12px', letterSpacing: '.06em', color: 'var(--mut)' }}>PREVISTO VS FATTO</div>
         </div>
         <div style={{ height: 44, display: 'flex', gap: 4 }}>
-          {[['sessions', 'Sessions'], ['progress', 'Progress']].map(([key, label]) => (
+          {[['sessions', 'Sessioni'], ['progress', 'Progressi']].map(([key, label]) => (
             <button key={key} onClick={() => setView(key)} aria-pressed={view === key} style={{ ...pillStyle(view === key), padding: '0 12px', borderRadius: 22, fontSize: 12.5 }}>{label}</button>
           ))}
         </div>
@@ -118,7 +147,7 @@ export default function HistoryScreen({ historyGroups, progress, progressGroups,
         <div style={{ height: 44, flex: 'none', display: 'flex', alignItems: 'center', borderRadius: 22, background: 'var(--surf2)' }}>
           <PagerButton flip label="Mese precedente" onClick={pageIdx < historyGroups.length - 1 ? () => setPage(pageIdx + 1) : null} />
           <div style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: 14, fontWeight: 400 }}>
-            {group.label} <span style={{ fontSize: 12, fontWeight: 300, color: 'var(--mut)' }}>· {group.entries.length} {group.entries.length === 1 ? 'DAY' : 'DAYS'}</span>
+            {group.label} <span style={{ fontSize: 12, fontWeight: 300, color: 'var(--mut)' }}>· {group.entries.length} {group.entries.length === 1 ? 'GIORNO' : 'GIORNI'}</span>
           </div>
           <PagerButton label="Mese successivo" onClick={pageIdx > 0 ? () => setPage(pageIdx - 1) : null} />
         </div>

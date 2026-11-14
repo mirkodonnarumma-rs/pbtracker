@@ -21,9 +21,9 @@ function Tab({ active, onClick, Icon, label }) {
 export default function TabBar({ screen, goToday, goProgram, goHistory }) {
   return (
     <div style={{ height: 62, flex: 'none', display: 'flex', gap: 4, padding: 4, borderRadius: 31, background: 'var(--surf2)' }}>
-      <Tab active={screen === 'today'} onClick={goToday} Icon={TodayTabIcon} label="Today" />
-      <Tab active={screen === 'program'} onClick={goProgram} Icon={ProgramTabIcon} label="Program" />
-      <Tab active={screen === 'history'} onClick={goHistory} Icon={HistoryTabIcon} label="History" />
+      <Tab active={screen === 'today'} onClick={goToday} Icon={TodayTabIcon} label="Oggi" />
+      <Tab active={screen === 'program'} onClick={goProgram} Icon={ProgramTabIcon} label="Scheda" />
+      <Tab active={screen === 'history'} onClick={goHistory} Icon={HistoryTabIcon} label="Storico" />
     </div>
   );
 }
