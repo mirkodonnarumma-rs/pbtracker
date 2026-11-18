@@ -139,6 +139,12 @@ Senza `--sign` l'`.ipa` non è firmato.
 
 La versione è definita una sola volta in `package.json` (oggi `1.0.0-rc.1`): la build web la mostra nella schermata Scheda insieme al commit, la build Android la usa per `versionName` e ne ricava `versionCode` (`1.0.0-rc.1` → 1000001, `1.0.0` → 1000099). `ios/Info.plist` va aggiornato a mano con la stessa versione senza `-rc` (`npm test` lo verifica). Le modifiche di ogni versione sono in [CHANGELOG.md](CHANGELOG.md).
 
+## Privacy, sicurezza e supporto
+
+- **Privacy:** i dati restano sul dispositivo; nessun server, account o tracciamento. Dettagli in [PRIVACY.md](PRIVACY.md), mostrata anche nell'app (Scheda → *Privacy*): la build la converte in `privacy.txt`.
+- **Sicurezza:** le vulnerabilità si segnalano in privato, come spiegato in [SECURITY.md](SECURITY.md); è supportata solo l'ultima versione rilasciata.
+- **Supporto:** bug e domande nelle Issues del repository GitHub.
+
 ## Licenza
 
 Copyright (C) 2026 Mirko

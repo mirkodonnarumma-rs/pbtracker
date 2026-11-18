@@ -24,6 +24,7 @@ Prima release candidate. Raccoglie tutto lo sviluppo fatto finora.
 - Design "Orbita": ogni schermata entra senza scorrimento su iPhone 14 Pro, interfaccia in italiano.
 - Versione e commit della build visibili nella schermata Scheda, con l'elenco delle licenze di terze parti.
 - Licenza GNU GPL v3 o successiva.
+- Informativa privacy (`PRIVACY.md`, consultabile anche nell'app), policy di sicurezza con segnalazione privata delle vulnerabilità (`SECURITY.md`) e supporto tramite GitHub Issues.
 
 ### Corretto
 

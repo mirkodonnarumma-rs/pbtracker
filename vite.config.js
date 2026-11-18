@@ -15,6 +15,23 @@ function gitCommit() {
   }
 }
 
+// Emits privacy.txt from PRIVACY.md, so the app can show the privacy notice it ships with, offline too.
+function privacyNotice() {
+  return {
+    name: 'gymbro-privacy',
+    apply: 'build',
+    generateBundle() {
+      // Plain text for the in-app sheet: headings in capitals, no emphasis marks, links as their text.
+      const text = readFileSync('PRIVACY.md', 'utf8')
+        .replace(/^#+\s+(.*)$/gm, (_, h) => h.toUpperCase())
+        .replace(/\*\*([^*]+)\*\*/g, '$1')
+        .replace(/\*([^*]+)\*/g, '$1')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      this.emitFile({ type: 'asset', fileName: 'privacy.txt', source: text })
+    },
+  }
+}
+
 // Emits third-party-licenses.txt with the license of every package that ends up in the bundle: the minifier
 // drops their license comments, and MIT/Apache-2.0/OFL ask for the notice to travel with the copies.
 function thirdPartyLicenses() {
@@ -117,6 +134,6 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version),
     __APP_COMMIT__: JSON.stringify(gitCommit()),
   },
-  // thirdPartyLicenses before serviceWorker, so the notices file is precached too.
-  plugins: [react(), thirdPartyLicenses(), serviceWorker()],
+  // The text documents before serviceWorker, so they are precached too.
+  plugins: [react(), thirdPartyLicenses(), privacyNotice(), serviceWorker()],
 })
