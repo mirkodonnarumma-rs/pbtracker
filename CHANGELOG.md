@@ -18,6 +18,7 @@ Prima release candidate. Raccoglie tutto lo sviluppo fatto finora.
 - Storico per mese con confronto tra programma e serie svolte, e vista Progressi con grafico della serie migliore per data, anche dalle sessioni del foglio Log dell'xlsx.
 - Export dei giorni completati nel foglio Log dell'xlsx originale, senza perderne formattazione e formule.
 - Protezione dei dati all'import di una scheda diversa: conferma e backup ripristinabile.
+- Backup completo dei dati in un file (Scheda → Backup), da conservare o da ripristinare su un altro telefono, con conferma prima di sostituire i dati.
 - Persistenza su storage nativo (Android e iOS) oltre a `localStorage`.
 - Web app installabile (PWA) e funzionante offline, pubblicata su GitLab Pages solo per le versioni rilasciate, come alternativa per iPhone senza computer.
 - Guide d'installazione semplici per Android, iPhone con computer (Sideloadly/AltStore) e iPhone dal browser (`docs/installazione`).

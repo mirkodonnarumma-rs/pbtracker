@@ -31,7 +31,9 @@ L'app salva tutto sotto chiavi con il prefisso `gymbro.`:
 - `gymbro.notes`, `gymbro.warmups` — note per serie e serie di avvicinamento
 - `gymbro.sourceXlsx`, `gymbro.sourceName`, `gymbro.sheetHistory` — l'xlsx importato, il suo nome e le sessioni del suo foglio Log
 - `gymbro.timer` — il recupero in corso, per ritrovarlo riaprendo l'app
-- `gymbro.backup` — i dati sostituiti dall'ultimo import di una scheda diversa
+- `gymbro.backup` — i dati sostituiti dall'ultimo import di una scheda diversa o dall'ultimo ripristino di un backup
+
+Dall'app, *Scheda → Backup* salva tutte queste chiavi (tranne `gymbro.timer` e `gymbro.backup`) in un file JSON e lo ripristina: è il modo previsto per spostare i dati su un altro telefono.
 
 Ogni scrittura va in `localStorage` e, nelle app native, anche nello storage nativo, perché il sistema operativo può cancellare il `localStorage` di una web view: su Android in `@capacitor/preferences` (SharedPreferences), su iOS in `gymbro-store.json` nella cartella Application Support dell'app. All'avvio lo storage nativo vince su `localStorage`: **sul telefono, cancellare solo `localStorage` non basta**, i dati tornano al riavvio.
 

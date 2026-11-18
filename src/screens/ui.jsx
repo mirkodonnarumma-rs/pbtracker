@@ -107,7 +107,7 @@ export function StorageAlert({ onDismiss }) {
   return (
     <div role="alert" style={{ position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 8px)', left: 12, right: 12, zIndex: 60, maxWidth: 448, margin: '0 auto', borderRadius: 24, border: '1px solid var(--note)', background: 'var(--surf2)', boxShadow: '0 12px 30px rgba(0,0,0,.5)', padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
       <div style={{ flex: 1, fontSize: 12.5, lineHeight: '17px', textWrap: 'pretty' }}>
-        <b style={{ color: 'var(--note)', fontWeight: 600 }}>Salvataggio non riuscito.</b> Questo dispositivo non riesce a salvare i dati (memoria piena?): quello che registri ora potrebbe andare perso. Esporta la scheda da Scheda → <i>Esporta xlsx aggiornato</i>.
+        <b style={{ color: 'var(--note)', fontWeight: 600 }}>Salvataggio non riuscito.</b> Questo dispositivo non riesce a salvare i dati (memoria piena?): quello che registri ora potrebbe andare perso. Salva un backup da Scheda → <i>Backup</i>.
       </div>
       <button onClick={onDismiss} style={{ flex: 'none', height: 36, padding: '0 14px', borderRadius: 18, border: '1px solid var(--note)', background: 'transparent', color: 'var(--note)', fontSize: 12, fontWeight: 600 }}>OK</button>
     </div>

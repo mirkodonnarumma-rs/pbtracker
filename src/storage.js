@@ -9,7 +9,7 @@ import { Capacitor } from '@capacitor/core';
  * - Android (Capacitor): @capacitor/preferences (SharedPreferences).
  * - Plain browser: localStorage only.
  */
-const KEYS = ['gymbro.program', 'gymbro.logs', 'gymbro.skips', 'gymbro.exSkips', 'gymbro.notes', 'gymbro.warmups', 'gymbro.sourceXlsx', 'gymbro.sourceName', 'gymbro.sheetHistory', 'gymbro.timer', 'gymbro.backup'];
+export const STORAGE_KEYS = ['gymbro.program', 'gymbro.logs', 'gymbro.skips', 'gymbro.exSkips', 'gymbro.notes', 'gymbro.warmups', 'gymbro.sourceXlsx', 'gymbro.sourceName', 'gymbro.sheetHistory', 'gymbro.timer', 'gymbro.backup'];
 const cache = {};
 let backend = null;
 
@@ -56,7 +56,7 @@ async function makeBackend() {
     return {
       getAll: async () => {
         const out = {};
-        for (const key of KEYS) {
+        for (const key of STORAGE_KEYS) {
           const { value } = await Preferences.get({ key });
           if (value != null) out[key] = value;
         }
@@ -78,13 +78,23 @@ function writeLocal(key, value) {
   }
 }
 
+const pendingNativeWrites = new Set();
+
 function writeNative(key, value) {
   if (!backend) return;
-  Promise.resolve(backend.set(key, value)).catch((err) => reportWriteError(key, err));
+  const write = Promise.resolve(backend.set(key, value))
+    .catch((err) => reportWriteError(key, err))
+    .finally(() => pendingNativeWrites.delete(write));
+  pendingNativeWrites.add(write);
+}
+
+// Resolves once every native write started so far has finished, e.g. before reloading the page.
+export function flushWrites() {
+  return Promise.all([...pendingNativeWrites]);
 }
 
 export async function initStorage() {
-  for (const key of KEYS) {
+  for (const key of STORAGE_KEYS) {
     try {
       const v = localStorage.getItem(key);
       if (v != null) cache[key] = v;
@@ -99,7 +109,7 @@ export async function initStorage() {
       return;
     }
     const native = (await backend.getAll()) || {};
-    for (const key of KEYS) {
+    for (const key of STORAGE_KEYS) {
       if (native[key] != null) {
         cache[key] = native[key];
         writeLocal(key, native[key]);

@@ -3,7 +3,8 @@ import { Capacitor } from '@capacitor/core';
 import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, dayStatus, dayName, weekName } from './exercises';
 import { MAX_XLSX_BYTES, parseProgramXlsx, parseSheetHistory, withoutEmptyWeeks } from './importProgram';
 import { buildUpdatedWorkbook, isoToday } from './exportProgram';
-import { getItem, onWriteError, setItem } from './storage';
+import { STORAGE_KEYS, flushWrites, getItem, onWriteError, setItem } from './storage';
+import { MAX_BACKUP_BYTES, backupKeys, buildBackup, countLoggedSets, parseBackup } from './backup';
 import { primeRestSound } from './restSound';
 import buildHistoryGroups from './history';
 import lastPerformance from './lastPerformance';
@@ -48,7 +49,7 @@ function base64ToBytes(b64) {
 
 // Hands the file to the platform: iOS share sheet (xtool shell), Android share sheet (Capacitor),
 // Web Share with files (e.g. iOS Safari PWA), else a plain download.
-async function shareFile(bytes, filename) {
+async function shareFile(bytes, filename, type = XLSX_MIME) {
   const iosShare = window.webkit?.messageHandlers?.gymbroShare;
   if (iosShare) {
     iosShare.postMessage({ name: filename, base64: bytesToBase64(bytes) });
@@ -63,7 +64,7 @@ async function shareFile(bytes, filename) {
     await Share.share({ title: filename, url: written.uri });
     return;
   }
-  const file = new File([bytes], filename, { type: XLSX_MIME });
+  const file = new File([bytes], filename, { type });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: filename });
@@ -131,10 +132,6 @@ function loadRestSession(program) {
   return { ...session, timer: age >= 0 ? { ...timer, status: 'done', remaining: 0 } : { ...timer, remaining: Math.ceil(-age / 1000) } };
 }
 
-function countLoggedSets(logs) {
-  return Object.values(logs).reduce((n, day) => n + Object.values(day).reduce((m, ex) => m + Object.keys(ex).length, 0), 0);
-}
-
 function backupSummary(backup) {
   return backup ? { name: backup.name, savedAt: backup.savedAt } : null;
 }
@@ -183,6 +180,9 @@ export default function App() {
   // A different program waiting for the user to confirm replacing the current one.
   const [pendingImport, setPendingImport] = useState(null);
   const [backup, setBackup] = useState(() => backupSummary(loadStoredJson(BACKUP_STORAGE_KEY)));
+  // A full backup file read and checked, waiting for the user to confirm the restore.
+  const [pendingRestore, setPendingRestore] = useState(null);
+  const [fullBackupError, setFullBackupError] = useState(null);
 
   // Set when a write fails to reach any persistent storage; the alert stays until dismissed.
   const [storageError, setStorageError] = useState(false);
@@ -555,6 +555,42 @@ export default function App() {
     setExportError(null);
   }
 
+  // Full backup: every stored value in one JSON file, shared like the xlsx export.
+  async function saveFullBackup() {
+    try {
+      const text = buildBackup(STORAGE_KEYS, getItem, { version: __APP_VERSION__, savedAt: new Date().toISOString() });
+      await shareFile(new TextEncoder().encode(text), 'gymbro-backup-' + isoToday() + '.json', 'application/json');
+      setFullBackupError(null);
+    } catch (err) {
+      setFullBackupError(err.message || 'Salvataggio del backup non riuscito.');
+    }
+  }
+
+  function pickFullBackup(file) {
+    setPendingRestore(null);
+    if (file.size > MAX_BACKUP_BYTES) {
+      setFullBackupError('Il file è troppo grande per essere un backup di GymBro.');
+      return;
+    }
+    file.text()
+      .then((text) => {
+        setPendingRestore(parseBackup(text, STORAGE_KEYS));
+        setFullBackupError(null);
+      })
+      .catch((err) => setFullBackupError(err.message || 'Impossibile leggere il file.'));
+  }
+
+  // Replaces every stored value with the backup's and restarts the app, which reads them on launch. The
+  // current data first goes to the import backup slot, so "Ripristina…" on the Program screen undoes it.
+  async function confirmFullRestore() {
+    const { data } = pendingRestore;
+    if (hasUserData()) saveBackup();
+    for (const key of backupKeys(STORAGE_KEYS)) setItem(key, data[key] ?? '');
+    setItem(TIMER_STORAGE_KEY, '');
+    await flushWrites();
+    location.reload();
+  }
+
   async function exportProgramFile() {
     const source = getItem(SOURCE_XLSX_STORAGE_KEY);
     if (!source) {
@@ -817,6 +853,19 @@ export default function App() {
             restoreBackup={restoreBackup}
             versionLabel={VERSION_LABEL}
             loadDoc={loadDoc}
+            fullBackup={{
+              save: saveFullBackup,
+              pick: pickFullBackup,
+              pending: pendingRestore && {
+                savedOn: pendingRestore.savedAt ? pendingRestore.savedAt.slice(0, 10).split('-').reverse().join('/') : null,
+                version: pendingRestore.version,
+                loggedSets: pendingRestore.loggedSets,
+                keepsCurrent: hasUserData(),
+              },
+              confirm: confirmFullRestore,
+              cancel: () => { setPendingRestore(null); setFullBackupError(null); },
+              error: fullBackupError,
+            }}
             goToday={goToday}
             goHistory={goHistory}
           />
