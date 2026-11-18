@@ -1,5 +1,6 @@
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { dayStatus } from './exercises.js';
+import { cellDate } from './importProgram.js';
 
 /**
  * Writes the sets of every completed day into the "Log" sheet of the originally imported xlsx and
@@ -7,7 +8,9 @@ import { dayStatus } from './exercises.js';
  * style; formula cells like Volume are left alone and recalculated on open), so formatting, data
  * validation and the other sheets survive untouched — SheetJS would drop styles on write.
  * Rows are appended after the last row already filled in the Log, one row per set, plus one per
- * warm-up set (Serie n° "A1", "A2"…) and one marking each skipped exercise.
+ * warm-up set (Serie n° "A1", "A2"…) and one marking each skipped exercise. A row already in the Log
+ * (same date, day, exercise and set number) is not written again, so exporting a file that was itself
+ * exported and re-imported adds only what is new.
  */
 
 const LOG_COLUMNS = {
@@ -187,8 +190,15 @@ export async function buildUpdatedWorkbook(sourceBytes, program, logs, skips, ex
   let lastFilled = headerIdx;
   grid.forEach((r, i) => { if (i > headerIdx && filledCols.some((c) => r[c] !== '' && r[c] != null)) lastFilled = i; });
 
+  // Rows already in the Log, so a re-export doesn't write them twice.
+  const rowKey = (date, day, exercise, setNo) => [date, norm(day), norm(exercise), norm(setNo)].join('|');
+  const at = (r, f) => (cols[f] != null ? r[cols[f] - origin.c] : '');
+  const logged = new Set(grid.slice(headerIdx + 1)
+    .map((r) => rowKey(cellDate(at(r, 'date')), at(r, 'day'), at(r, 'exercise'), at(r, 'setNo'))));
+  const fresh = entries.filter((e) => !logged.has(rowKey(e.date, e.day, e.exercise, e.setNo)));
+
   const rowsByNo = new Map();
-  entries.forEach((e, i) => {
+  fresh.forEach((e, i) => {
     const values = {};
     for (const [field, c] of Object.entries(cols)) values[c] = field === 'date' ? excelSerial(e.date) : e[field];
     rowsByNo.set(origin.r + lastFilled + 2 + i, values);
@@ -210,5 +220,5 @@ export async function buildUpdatedWorkbook(sourceBytes, program, logs, skips, ex
       : wbXml.replace('</workbook>', '<calcPr fullCalcOnLoad="1"/></workbook>'),
   );
 
-  return { bytes: zipSync(files), rows: entries.length };
+  return { bytes: zipSync(files), rows: fresh.length, alreadyLogged: entries.length - fresh.length };
 }

@@ -92,3 +92,24 @@ test('a stored program with an empty week is repaired, one with nothing left is 
   assert.equal(withoutEmptyWeeks({ weeks: [{ key: 'W1', days: [] }] }), null);
   assert.equal(withoutEmptyWeeks(null), null);
 });
+
+test('exporting an exported file adds only the sets not already in the Log', async () => {
+  const source = toBuffer({ Scheda: SHEET, Log: [LOG] });
+  const program = await parseProgramXlsx(source);
+  const date = '2026-10-05';
+  const day1 = { 0: { 1: { reps: 6, load: 100, rir: 1, date }, 2: { reps: 6, load: 100, rir: 1, date }, 3: { reps: 6, load: 100, rir: 1, date } }, 1: { 1: { reps: 10, rir: 1, date }, 2: { reps: 10, rir: 1, date } } };
+  const toArrayBuffer = (u8) => u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength);
+  const setsInLog = async (bytes) => (await parseSheetHistory(toArrayBuffer(bytes))).reduce((n, s) => n + s.sets.length, 0);
+
+  const first = await buildUpdatedWorkbook(new Uint8Array(source), program, { 'W1|D1': day1 }, {}, {});
+  assert.equal(first.rows, 5);
+
+  const again = await buildUpdatedWorkbook(first.bytes, program, { 'W1|D1': day1 }, {}, {});
+  assert.deepEqual([again.rows, again.alreadyLogged], [0, 5]);
+  assert.equal(await setsInLog(again.bytes), 5, 'no duplicates');
+
+  const day2 = { 0: { 1: { reps: 5, load: 80, rir: 2, date: '2026-10-07' }, 2: { reps: 5, load: 80, rir: 2, date: '2026-10-07' } } };
+  const more = await buildUpdatedWorkbook(again.bytes, program, { 'W1|D1': day1, 'W1|D2': day2 }, {}, {});
+  assert.deepEqual([more.rows, more.alreadyLogged], [2, 5]);
+  assert.equal(await setsInLog(more.bytes), 7);
+});

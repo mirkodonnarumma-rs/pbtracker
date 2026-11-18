@@ -538,8 +538,9 @@ export default function App() {
       return;
     }
     try {
-      const { bytes, rows } = await buildUpdatedWorkbook(base64ToBytes(source), program, logs, skips, { exSkips, notes, warmups });
-      if (rows === 0) {
+      const { bytes, rows, alreadyLogged } = await buildUpdatedWorkbook(base64ToBytes(source), program, logs, skips, { exSkips, notes, warmups });
+      // Nothing new but everything already in the Log (a re-export): the file is still worth sharing.
+      if (rows === 0 && alreadyLogged === 0) {
         setExportError('Nessun giorno completato da scrivere nel Log.');
         return;
       }

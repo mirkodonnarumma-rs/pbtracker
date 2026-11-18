@@ -165,7 +165,7 @@ export function withoutEmptyWeeks(program) {
 }
 
 // Excel date serial (e.g. 46316) or "dd/mm/yyyy" text → "yyyy-mm-dd"; anything else → null.
-function cellDate(v) {
+export function cellDate(v) {
   if (typeof v === 'number' && v > 0) {
     return new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000).toISOString().slice(0, 10);
   }
