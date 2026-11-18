@@ -13,6 +13,36 @@ const KEYS = ['gymbro.program', 'gymbro.logs', 'gymbro.skips', 'gymbro.exSkips',
 const cache = {};
 let backend = null;
 
+// A write that reached no persistent storage: the data lives only in memory until the app closes.
+// Listeners (App) warn the user; a failure before any listener subscribed is replayed on subscribe.
+const writeErrorListeners = new Set();
+let unreportedWriteError = false;
+
+function reportWriteError(key, err) {
+  console.error('Storage write failed:', key, err);
+  if (writeErrorListeners.size === 0) unreportedWriteError = true;
+  writeErrorListeners.forEach((listener) => listener(key));
+}
+
+export function onWriteError(listener) {
+  writeErrorListeners.add(listener);
+  if (unreportedWriteError) {
+    unreportedWriteError = false;
+    listener(null);
+  }
+  return () => writeErrorListeners.delete(listener);
+}
+
+// Plain browser only: ask not to evict the app's data under storage pressure (Safari, for one, clears
+// the data of sites not used for a while). Browsers grant or deny it on their own heuristics.
+function requestPersistence() {
+  try {
+    navigator.storage?.persisted?.().then((done) => done || navigator.storage.persist()).catch(() => {});
+  } catch {
+    // Not available: nothing to ask.
+  }
+}
+
 async function makeBackend() {
   const ios = window.webkit?.messageHandlers?.gymbroStore;
   if (ios && window.__gymbroNativeStore) {
@@ -38,17 +68,19 @@ async function makeBackend() {
   return null;
 }
 
+// True once written; false when localStorage is blocked or full.
 function writeLocal(key, value) {
   try {
     localStorage.setItem(key, value);
+    return true;
   } catch {
-    // Storage blocked or full: the native copy (if any) is still written.
+    return false;
   }
 }
 
 function writeNative(key, value) {
   if (!backend) return;
-  Promise.resolve(backend.set(key, value)).catch((err) => console.error('Native storage write failed:', key, err));
+  Promise.resolve(backend.set(key, value)).catch((err) => reportWriteError(key, err));
 }
 
 export async function initStorage() {
@@ -62,7 +94,10 @@ export async function initStorage() {
   }
   try {
     backend = await makeBackend();
-    if (!backend) return;
+    if (!backend) {
+      requestPersistence();
+      return;
+    }
     const native = (await backend.getAll()) || {};
     for (const key of KEYS) {
       if (native[key] != null) {
@@ -83,8 +118,11 @@ export function getItem(key) {
   return cache[key] ?? null;
 }
 
+// With native storage, that copy is the one that counts (it wins on load): a full localStorage is harmless.
+// Without it, a failed localStorage write means the value is lost on the next launch.
 export function setItem(key, value) {
   cache[key] = value;
-  writeLocal(key, value);
-  writeNative(key, value);
+  const savedLocally = writeLocal(key, value);
+  if (backend) writeNative(key, value);
+  else if (!savedLocally) reportWriteError(key, new Error('localStorage write failed'));
 }

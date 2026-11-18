@@ -31,6 +31,7 @@ Prima release candidate. Raccoglie tutto lo sviluppo fatto finora.
 
 - Una scheda con una settimana o un giorno senza esercizi faceva bloccare l'app a ogni avvio: ora settimane e giorni vuoti vengono ignorati, anche nei dati già salvati.
 - Esportare un file già esportato e reimportato duplicava le righe nel foglio Log: ora vengono scritte solo le serie non ancora presenti.
+- Se il telefono non riusciva a salvare i dati (memoria piena), l'app non diceva nulla e i dati andavano persi alla chiusura: ora compare un avviso che invita a esportare la scheda. Nel browser l'app chiede anche di non cancellare i suoi dati.
 - Una scheda con valori assurdi (es. 10.000.000 serie, carichi negativi) poteva bloccare l'app: ora i valori fuori limite vengono segnalati indicando foglio, riga ed esercizio, e i file oltre 5 MB sono rifiutati.
 
 ### Modificato

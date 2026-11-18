@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, dayStatus, dayName, weekName } from './exercises';
 import { MAX_XLSX_BYTES, parseProgramXlsx, parseSheetHistory, withoutEmptyWeeks } from './importProgram';
 import { buildUpdatedWorkbook, isoToday } from './exportProgram';
-import { getItem, setItem } from './storage';
+import { getItem, onWriteError, setItem } from './storage';
 import { primeRestSound } from './restSound';
 import buildHistoryGroups from './history';
 import lastPerformance from './lastPerformance';
@@ -16,6 +16,7 @@ import TodayScreen from './screens/TodayScreen';
 import ActiveScreen from './screens/ActiveScreen';
 import ProgramScreen from './screens/ProgramScreen';
 import HistoryScreen from './screens/HistoryScreen';
+import { StorageAlert } from './screens/ui';
 
 const PROGRAM_STORAGE_KEY = 'gymbro.program';
 const LOGS_STORAGE_KEY = 'gymbro.logs';
@@ -182,6 +183,10 @@ export default function App() {
   // A different program waiting for the user to confirm replacing the current one.
   const [pendingImport, setPendingImport] = useState(null);
   const [backup, setBackup] = useState(() => backupSummary(loadStoredJson(BACKUP_STORAGE_KEY)));
+
+  // Set when a write fails to reach any persistent storage; the alert stays until dismissed.
+  const [storageError, setStorageError] = useState(false);
+  useEffect(() => onWriteError(() => setStorageError(true)), []);
 
   useEffect(() => {
     setItem(LOGS_STORAGE_KEY, JSON.stringify(logs));
@@ -837,6 +842,7 @@ export default function App() {
             </div>
           )}
         </div>
+        {storageError && <StorageAlert onDismiss={() => setStorageError(false)} />}
       </div>
     </div>
   );
