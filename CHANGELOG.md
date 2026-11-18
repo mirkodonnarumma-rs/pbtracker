@@ -31,6 +31,10 @@ Prima release candidate. Raccoglie tutto lo sviluppo fatto finora.
 - Una scheda con una settimana o un giorno senza esercizi faceva bloccare l'app a ogni avvio: ora settimane e giorni vuoti vengono ignorati, anche nei dati già salvati.
 - Esportare un file già esportato e reimportato duplicava le righe nel foglio Log: ora vengono scritte solo le serie non ancora presenti.
 
+### Modificato
+
+- La CI esegue lint, test, `npm audit` e build su ogni push e non pubblica più la web app a ogni push su `main`.
+
 ### Sicurezza
 
 - Il file di esempio `scheda_allenamento.xlsx` non contiene più dati personali.
