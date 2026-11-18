@@ -145,7 +145,7 @@ Copyright (C) 2026 Mirko
 
 Questo programma è software libero: puoi ridistribuirlo e/o modificarlo secondo i termini della GNU General Public License pubblicata dalla Free Software Foundation, versione 3 o (a tua scelta) qualsiasi versione successiva (`GPL-3.0-or-later`). È distribuito nella speranza che sia utile, ma SENZA ALCUNA GARANZIA. Il testo completo è in [LICENSE](LICENSE).
 
-La build include componenti di terze parti con le proprie licenze (MIT, ISC, Apache-2.0, OFL-1.1): `npm run build` genera `third-party-licenses.txt` con l'elenco e i testi, consultabile anche nell'app (Scheda → *Licenze*).
+La build include componenti di terze parti con le proprie licenze (MIT, ISC, Apache-2.0, OFL-1.1): `npm run build` genera `third-party-licenses.txt` con l'elenco e i testi, consultabile anche nell'app (Scheda → *Licenze*). Le librerie native dell'app Android (AndroidX, Kotlin, Cordova, runtime Capacitor) non passano dal bundle web: il loro elenco è in `android/native-licenses.txt`, aggiunto in coda allo stesso file. Dopo aver cambiato le dipendenze Android (e averle scaricate con una build), rigeneralo con `npm run licenses:android`.
 
 ## Stack
 

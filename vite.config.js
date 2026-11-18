@@ -45,7 +45,10 @@ function thirdPartyLicenses() {
       const header = `Powerbuilding Tracker (GymBro) ${pkg.version}\n` +
         `Licenza: ${pkg.license} (testo completo nel file LICENSE del codice sorgente).\n\n` +
         'Componenti di terze parti inclusi in questa build e relative licenze:'
-      this.emitFile({ type: 'asset', fileName: 'third-party-licenses.txt', source: header + rule + sections.map((s) => s.body).join(rule) + '\n' })
+      // The Android app also packs native libraries the bundle can't see (scripts/android-licenses.mjs).
+      const native = existsSync('android/native-licenses.txt') ? [readFileSync('android/native-licenses.txt', 'utf8').trim()] : []
+      const body = [...sections.map((s) => s.body), ...native].join(rule)
+      this.emitFile({ type: 'asset', fileName: 'third-party-licenses.txt', source: header + rule + body + '\n' })
     },
   }
 }
