@@ -27,6 +27,7 @@ struct WebView: UIViewRepresentable {
 
         let webView = WKWebView(frame: .zero, configuration: config)
         share.webView = webView
+        store.webView = webView
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
@@ -80,9 +81,12 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
 /// Reads: the saved contents are injected at document start as `window.__gymbroNativeStore`.
 /// Writes: `window.webkit.messageHandlers.gymbroStore.postMessage({ key, value })`.
 /// The file is removed only when the app is deleted (reinstalling over it keeps it).
+/// A write that fails is reported to the page by calling `window.__gymbroStoreFailed(key)`, so the app
+/// can warn that the data is not being saved.
 final class NativeStore: NSObject, WKScriptMessageHandler {
     private let fileURL: URL
     private var store: [String: String]
+    weak var webView: WKWebView?
 
     override init() {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -111,9 +115,18 @@ final class NativeStore: NSObject, WKScriptMessageHandler {
               let key = body["key"] as? String,
               let value = body["value"] as? String else { return }
         store[key] = value
-        if let data = try? JSONSerialization.data(withJSONObject: store) {
-            try? data.write(to: fileURL, options: .atomic)
+        do {
+            let data = try JSONSerialization.data(withJSONObject: store)
+            try data.write(to: fileURL, options: .atomic)
+        } catch {
+            reportFailure(key: key)
         }
+    }
+
+    private func reportFailure(key: String) {
+        let argument = (try? JSONSerialization.data(withJSONObject: [key]))
+            .map { String(decoding: $0, as: UTF8.self) } ?? "[null]"
+        webView?.evaluateJavaScript("window.__gymbroStoreFailed && window.__gymbroStoreFailed(...\(argument));")
     }
 }
 

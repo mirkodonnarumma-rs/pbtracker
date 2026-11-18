@@ -6,9 +6,11 @@ console.error = () => {};
 
 // storage.js keeps module state, so every test loads a fresh copy against its own fake browser.
 let copies = 0;
-async function freshStorage({ full = false } = {}) {
+async function freshStorage({ full = false, ios = false } = {}) {
   const saved = {};
-  globalThis.window = {};
+  globalThis.window = ios
+    ? { webkit: { messageHandlers: { gymbroStore: { postMessage: () => {} } } }, __gymbroNativeStore: {} }
+    : {};
   globalThis.localStorage = {
     getItem: (k) => saved[k] ?? null,
     setItem: (k, v) => {
@@ -54,4 +56,14 @@ test('an unsubscribed listener hears nothing more', async () => {
   stop();
   storage.setItem('gymbro.logs', '{}');
   assert.deepEqual(errors, []);
+});
+
+test('the iOS shell reports a failed write through window.__gymbroStoreFailed', async () => {
+  const { storage } = await freshStorage({ ios: true });
+  const errors = [];
+  storage.onWriteError((key) => errors.push(key));
+  storage.setItem('gymbro.logs', '{}');
+  assert.deepEqual(errors, [], 'posting to the shell is not a failure by itself');
+  window.__gymbroStoreFailed('gymbro.logs');
+  assert.deepEqual(errors, ['gymbro.logs']);
 });

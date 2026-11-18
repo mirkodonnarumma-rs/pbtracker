@@ -46,6 +46,8 @@ function requestPersistence() {
 async function makeBackend() {
   const ios = window.webkit?.messageHandlers?.gymbroStore;
   if (ios && window.__gymbroNativeStore) {
+    // postMessage can't fail visibly: the shell calls this back when writing its file failed.
+    window.__gymbroStoreFailed = (key) => reportWriteError(key, new Error('iOS native storage write failed'));
     return {
       getAll: () => window.__gymbroNativeStore,
       set: (key, value) => ios.postMessage({ key, value }),
