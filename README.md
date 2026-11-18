@@ -132,6 +132,14 @@ Senza `--sign` l'`.ipa` non è firmato.
 - Con un Apple ID gratuito il certificato dura 7 giorni: poi va rifirmato e reinstallato con `xtool dev`.
 - La fine del recupero arriva anche a telefono bloccato con una notifica locale (`RestNotifier` in `WebView.swift`): iOS chiede il permesso la prima volta che parte un recupero. Se lo neghi, il suono c'è solo con l'app aperta.
 
+## Licenza
+
+Copyright (C) 2026 Mirko
+
+Questo programma è software libero: puoi ridistribuirlo e/o modificarlo secondo i termini della GNU General Public License pubblicata dalla Free Software Foundation, versione 3 o (a tua scelta) qualsiasi versione successiva (`GPL-3.0-or-later`). È distribuito nella speranza che sia utile, ma SENZA ALCUNA GARANZIA. Il testo completo è in [LICENSE](LICENSE).
+
+La build include componenti di terze parti con le proprie licenze (MIT, ISC, Apache-2.0, OFL-1.1): `npm run build` genera `third-party-licenses.txt` con l'elenco e i testi.
+
 ## Stack
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) (Oxc) per l'HMR di React

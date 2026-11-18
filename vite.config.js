@@ -1,6 +1,44 @@
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
+
+// Emits third-party-licenses.txt with the license of every package that ends up in the bundle: the minifier
+// drops their license comments, and MIT/Apache-2.0/OFL ask for the notice to travel with the copies.
+function thirdPartyLicenses() {
+  const packageDir = (id) => {
+    const i = id.lastIndexOf('/node_modules/')
+    if (i < 0) return null
+    const parts = id.slice(i + '/node_modules/'.length).split('/')
+    return id.slice(0, i) + '/node_modules/' + parts.slice(0, parts[0].startsWith('@') ? 2 : 1).join('/')
+  }
+  return {
+    name: 'gymbro-licenses',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      const dirs = new Set()
+      for (const chunk of Object.values(bundle)) {
+        for (const id of chunk.moduleIds || Object.keys(chunk.modules || {})) {
+          const dir = packageDir(id.replace(/\\/g, '/').replace(/^\0/, '').split('?')[0])
+          if (dir && existsSync(join(dir, 'package.json'))) dirs.add(dir)
+        }
+      }
+      const sections = [...dirs].map((dir) => {
+        const meta = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+        const file = readdirSync(dir).find((f) => /^(licen[cs]e|copying)(\.|$)/i.test(f))
+        const text = file ? readFileSync(join(dir, file), 'utf8').trim() : '(nessun file di licenza nel pacchetto)'
+        return { name: meta.name, body: `${meta.name} ${meta.version} — ${meta.license || 'licenza non dichiarata'}\n\n${text}` }
+      }).sort((a, b) => a.name.localeCompare(b.name))
+      const rule = '\n\n' + '-'.repeat(72) + '\n\n'
+      const header = `Powerbuilding Tracker (GymBro) ${pkg.version}\n` +
+        `Licenza: ${pkg.license} (testo completo nel file LICENSE del codice sorgente).\n\n` +
+        'Componenti di terze parti inclusi in questa build e relative licenze:'
+      this.emitFile({ type: 'asset', fileName: 'third-party-licenses.txt', source: header + rule + sections.map((s) => s.body).join(rule) + '\n' })
+    },
+  }
+}
 
 // Emits dist/sw.js with every built file precached, so the installed PWA works offline.
 // The cache name embeds a hash of the file list: each deploy with new assets gets a fresh cache.
@@ -62,5 +100,6 @@ self.addEventListener('fetch', (e) => {
 export default defineConfig({
   // Relative paths: the same build runs from the GitLab Pages subpath, Capacitor and the iOS shell.
   base: './',
-  plugins: [react(), serviceWorker()],
+  // thirdPartyLicenses before serviceWorker, so the notices file is precached too.
+  plugins: [react(), thirdPartyLicenses(), serviceWorker()],
 })
