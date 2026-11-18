@@ -79,19 +79,22 @@ Prerequisiti: [Android Studio](https://developer.android.com/studio) installato 
 
 ### Firma per la release
 
-Un `assembleRelease` senza keystore configurato produce un APK non firmato (non installabile su un device senza firma manuale). Per firmare:
+`android/app/build.gradle` firma le build release con il keystore indicato in `android/keystore.properties` (oppure, in CI, nelle variabili `GYMBRO_KEYSTORE_FILE`, `GYMBRO_KEYSTORE_PASSWORD`, `GYMBRO_KEY_ALIAS`, `GYMBRO_KEY_PASSWORD`). Senza nessuno dei due l'APK release esce non firmato e non si installa; le build di debug non cambiano. Keystore (`*.jks`, `*.keystore`, `*.p12`) e `keystore.properties` sono esclusi da git.
 
-1. Genera un keystore (una tantum):
+1. Genera il keystore una volta sola, **fuori dal repository**:
    ```bash
-   keytool -genkey -v -keystore gymbro-release.keystore -alias gymbro -keyalg RSA -keysize 2048 -validity 10000
+   mkdir -p ~/.android-keystores
+   keytool -genkeypair -v -keystore ~/.android-keystores/gymbro-release.jks -alias gymbro -keyalg RSA -keysize 4096 -validity 10000
    ```
-2. Configura `android/app/build.gradle` con un blocco `signingConfigs` che referenzi il keystore, oppure imposta le proprietà in `android/keystore.properties` (file da **non** committare — contiene le password).
-3. Per pubblicare su Play Store serve un **App Bundle** (`.aab`), non un APK:
+2. Copia `android/keystore.properties.example` in `android/keystore.properties` e compila percorso, alias e password.
+3. Fai un backup del keystore e delle password in un posto sicuro (es. password manager): senza lo stesso keystore nessun aggiornamento si installa sopra l'APK già distribuito, bisogna disinstallare e si perdono i dati.
+4. Builda:
    ```bash
+   npm run build && npx cap sync android
    cd android
-   ./gradlew bundleRelease
+   ./gradlew assembleRelease   # APK firmato in app/build/outputs/apk/release/
    ```
-   Output in `android/app/build/outputs/bundle/release/`.
+   Per il Play Store servirebbe invece un App Bundle (`./gradlew bundleRelease`).
 
 ## Generare il pacchetto iOS
 

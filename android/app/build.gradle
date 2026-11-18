@@ -12,6 +12,15 @@ def appVersionCode = {
     return major.toInteger() * 1000000 + minor.toInteger() * 10000 + patch.toInteger() * 100 + (rc ? rc.toInteger() : 99)
 }()
 
+// Release signing, kept out of the repository: android/keystore.properties (see keystore.properties.example)
+// or, for CI, the GYMBRO_KEYSTORE_FILE / _PASSWORD / GYMBRO_KEY_ALIAS / GYMBRO_KEY_PASSWORD variables.
+// Without either, release builds come out unsigned and debug builds are unaffected.
+def signing = new Properties()
+def signingFile = rootProject.file('keystore.properties')
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+def signingValue = { key, env -> signing.getProperty(key) ?: System.getenv(env) }
+def releaseStoreFile = signingValue('storeFile', 'GYMBRO_KEYSTORE_FILE')
+
 android {
     namespace = "com.gymbro.powerbuilding"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -28,8 +37,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (releaseStoreFile) {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword signingValue('storePassword', 'GYMBRO_KEYSTORE_PASSWORD')
+                keyAlias signingValue('keyAlias', 'GYMBRO_KEY_ALIAS')
+                keyPassword signingValue('keyPassword', 'GYMBRO_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseStoreFile) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
