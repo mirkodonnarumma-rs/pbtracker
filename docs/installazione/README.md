@@ -25,7 +25,7 @@ Apri la pagina del progetto e tocca **Releases**: su computer è nella colonna a
 
 ## I tuoi dati
 
-I dati restano sul tuo telefono. Se cancelli l'app, si cancellano anche loro. Prima di cambiare telefono o reinstallare, usa **Esporta xlsx aggiornato** nella schermata Scheda e salva il file: dentro ci sono i giorni completati. Maggiori dettagli in [PRIVACY.md](../../PRIVACY.md).
+I dati restano sul tuo telefono. Se cancelli l'app, si cancellano anche loro. Ogni tanto, e sempre prima di cambiare telefono o reinstallare, vai in **Scheda → Backup → Salva backup** e conserva il file (per esempio mandalo a te stesso per email o salvalo nel cloud). Sul telefono nuovo, da **Scheda → Backup → Ripristina…** scegli quel file e ritrovi tutto. Maggiori dettagli in [PRIVACY.md](../../PRIVACY.md).
 
 ## Qualcosa non funziona?
 

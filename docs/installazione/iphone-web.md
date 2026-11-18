@@ -14,7 +14,7 @@ Il modo più semplice: niente computer, niente account, nessuna scadenza. GymBro
 
 - Il **suono di fine recupero** si sente solo con l'app aperta e lo schermo acceso: l'iPhone non permette alle app dal browser di avvisarti a schermo spento.
 - **Non cancellare l'icona dalla schermata Home**: cancellandola si cancellano anche i dati.
-- Ogni tanto usa **Esporta xlsx aggiornato** (schermata Scheda) e salva il file: è la tua copia di sicurezza.
+- Ogni tanto salva un backup da **Scheda → Backup → Salva backup** e conserva il file: è la tua copia di sicurezza.
 
 ## Aggiornare
 
