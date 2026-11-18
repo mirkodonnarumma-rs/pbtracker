@@ -1,9 +1,19 @@
+import { execSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
+
+// Short hash of the commit being built, shown next to the version so a report can be traced back to it.
+function gitCommit() {
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    return 'dev'
+  }
+}
 
 // Emits third-party-licenses.txt with the license of every package that ends up in the bundle: the minifier
 // drops their license comments, and MIT/Apache-2.0/OFL ask for the notice to travel with the copies.
@@ -100,6 +110,10 @@ self.addEventListener('fetch', (e) => {
 export default defineConfig({
   // Relative paths: the same build runs from the GitLab Pages subpath, Capacitor and the iOS shell.
   base: './',
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_COMMIT__: JSON.stringify(gitCommit()),
+  },
   // thirdPartyLicenses before serviceWorker, so the notices file is precached too.
   plugins: [react(), thirdPartyLicenses(), serviceWorker()],
 })

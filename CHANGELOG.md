@@ -22,6 +22,7 @@ Prima release candidate. Raccoglie tutto lo sviluppo fatto finora.
 - Web app installabile (PWA) e funzionante offline, pubblicata su GitLab Pages.
 - Shell iOS (xtool) e app Android (Capacitor).
 - Design "Orbita": ogni schermata entra senza scorrimento su iPhone 14 Pro, interfaccia in italiano.
+- Versione e commit della build visibili nella schermata Scheda, con l'elenco delle licenze di terze parti.
 - Licenza GNU GPL v3 o successiva.
 
 ### Corretto

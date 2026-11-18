@@ -132,13 +132,17 @@ Senza `--sign` l'`.ipa` non è firmato.
 - Con un Apple ID gratuito il certificato dura 7 giorni: poi va rifirmato e reinstallato con `xtool dev`.
 - La fine del recupero arriva anche a telefono bloccato con una notifica locale (`RestNotifier` in `WebView.swift`): iOS chiede il permesso la prima volta che parte un recupero. Se lo neghi, il suono c'è solo con l'app aperta.
 
+## Versione e changelog
+
+La versione è definita una sola volta in `package.json` (oggi `1.0.0-rc.1`): la build web la mostra nella schermata Scheda insieme al commit, la build Android la usa per `versionName` e ne ricava `versionCode` (`1.0.0-rc.1` → 1000001, `1.0.0` → 1000099). `ios/Info.plist` va aggiornato a mano con la stessa versione senza `-rc` (`npm test` lo verifica). Le modifiche di ogni versione sono in [CHANGELOG.md](CHANGELOG.md).
+
 ## Licenza
 
 Copyright (C) 2026 Mirko
 
 Questo programma è software libero: puoi ridistribuirlo e/o modificarlo secondo i termini della GNU General Public License pubblicata dalla Free Software Foundation, versione 3 o (a tua scelta) qualsiasi versione successiva (`GPL-3.0-or-later`). È distribuito nella speranza che sia utile, ma SENZA ALCUNA GARANZIA. Il testo completo è in [LICENSE](LICENSE).
 
-La build include componenti di terze parti con le proprie licenze (MIT, ISC, Apache-2.0, OFL-1.1): `npm run build` genera `third-party-licenses.txt` con l'elenco e i testi.
+La build include componenti di terze parti con le proprie licenze (MIT, ISC, Apache-2.0, OFL-1.1): `npm run build` genera `third-party-licenses.txt` con l'elenco e i testi, consultabile anche nell'app (Scheda → *Licenze*).
 
 ## Stack
 

@@ -81,6 +81,19 @@ async function shareFile(bytes, filename) {
   URL.revokeObjectURL(url);
 }
 
+// Version and commit of this build (injected by vite.config.js), shown on the Program screen.
+const VERSION_LABEL = 'v' + __APP_VERSION__ + ' · ' + __APP_COMMIT__;
+
+// The notices file vite.config.js emits next to index.html. A dev server (or the iOS shell) answers a
+// missing file with index.html, so anything that isn't plain text counts as missing.
+async function loadLicenses() {
+  const res = await fetch('./third-party-licenses.txt');
+  if (!res.ok || !(res.headers.get('content-type') || '').startsWith('text/plain')) {
+    throw new Error('Elenco delle licenze non disponibile in questa build.');
+  }
+  return res.text();
+}
+
 function loadStoredJson(key) {
   try {
     const raw = getItem(key);
@@ -791,6 +804,8 @@ export default function App() {
             cancelImport={() => setPendingImport(null)}
             backup={backup}
             restoreBackup={restoreBackup}
+            versionLabel={VERSION_LABEL}
+            loadLicenses={loadLicenses}
             goToday={goToday}
             goHistory={goHistory}
           />

@@ -34,6 +34,31 @@ function ConfirmImport({ pending, onConfirm, onCancel }) {
   );
 }
 
+// The app's license and the notices of the third-party code bundled with it.
+function LicensesSheet({ text, error, onClose }) {
+  const stop = (e) => e.stopPropagation();
+  return (
+    <div
+      onClick={onClose}
+      onTouchStart={stop}
+      onTouchMove={stop}
+      onTouchEnd={stop}
+      style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,.7)', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 14 }}
+    >
+      <div onClick={stop} role="dialog" aria-label="Licenze" style={{ width: '100%', maxWidth: 448, maxHeight: '100%', borderRadius: 36, background: 'var(--surf)', boxShadow: '0 20px 50px rgba(0,0,0,.5)', padding: 18, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
+        <div style={{ fontSize: 26, fontWeight: 200 }}>Licenze</div>
+        <div style={{ fontSize: 13, lineHeight: '18px', color: 'var(--mut)', textWrap: 'pretty' }}>
+          Software libero distribuito con licenza GNU GPL, versione 3 o successiva, senza alcuna garanzia. Sotto, le licenze dei componenti di terze parti inclusi.
+        </div>
+        <pre className="no-scrollbar" style={{ flex: 1, minHeight: 0, overflowY: 'auto', margin: 0, fontSize: 10.5, lineHeight: '14px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: error ? 'var(--note)' : 'var(--mut)' }}>
+          {error || text || 'Caricamento…'}
+        </pre>
+        <button onClick={onClose} style={{ ...pillStyle(false), flex: 'none', height: 46, borderRadius: 23, fontSize: 13, letterSpacing: '.05em' }}>CHIUDI</button>
+      </div>
+    </div>
+  );
+}
+
 function ExerciseTargets({ p }) {
   return (
     <div style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '3px 0', borderTop: '1px solid var(--hair)' }}>
@@ -59,9 +84,15 @@ export default function ProgramScreen({
   onImportFile, importError, hasImportedProgram,
   onExportFile, exportError,
   pendingImport, confirmImport, cancelImport, backup, restoreBackup,
-  goToday, goHistory,
+  goToday, goHistory, versionLabel, loadLicenses,
 }) {
   const [dayIdx, setDayIdx] = useState(selectedDayIdx);
+  // null = closed; otherwise the notices text once loaded, or the error.
+  const [licenses, setLicenses] = useState(null);
+  const openLicenses = () => {
+    setLicenses({});
+    loadLicenses().then((text) => setLicenses({ text }), (err) => setLicenses({ error: err.message }));
+  };
   const day = trainingDays[Math.min(dayIdx, trainingDays.length - 1)];
   const dayTabs = trainingDays.map((d, i) => ({ key: d.key, label: d.name, isSelected: d === day, onClick: () => setDayIdx(i) }));
   const error = { fontSize: 12.5, fontWeight: 500, color: 'var(--note)', padding: '0 6px', textWrap: 'pretty' };
@@ -121,8 +152,15 @@ export default function ProgramScreen({
         {day.programTable.map((p) => <ExerciseTargets key={p.name} p={p} />)}
       </div>
 
+      <div style={{ flex: 'none', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, fontSize: 10.5, lineHeight: '14px', color: 'var(--mut)' }}>
+        <span>{versionLabel}</span>
+        <span>·</span>
+        <button onClick={openLicenses} style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}>Licenze</button>
+      </div>
+
       <TabBar screen="program" goToday={goToday} goProgram={() => {}} goHistory={goHistory} />
       {pendingImport && <ConfirmImport pending={pendingImport} onConfirm={confirmImport} onCancel={cancelImport} />}
+      {licenses && <LicensesSheet text={licenses.text} error={licenses.error} onClose={() => setLicenses(null)} />}
     </div>
   );
 }
