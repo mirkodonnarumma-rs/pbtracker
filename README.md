@@ -2,6 +2,14 @@
 
 React + Vite web app, impacchettata con [Capacitor](https://capacitorjs.com) per Android e con una shell SwiftUI ([xtool](https://github.com/xtool-org/xtool)) per iOS. Nessun backend: i dati restano sul telefono, in `localStorage` e in una copia nello storage nativo (vedi sotto).
 
+## Installazione
+
+L'app non è sugli store: si scarica dalla pagina Releases del progetto. Le guide passo passo, scritte per chi non è tecnico, sono in [docs/installazione](docs/installazione/README.md):
+
+- **Android:** APK firmato, da installare direttamente sul telefono.
+- **iPhone con computer:** file `.ipa` da installare con Sideloadly o AltStore e da rinnovare ogni 7 giorni (Apple ID gratuito).
+- **iPhone dal browser:** web app da aggiungere alla schermata Home, pubblicata su GitLab Pages solo quando esce una versione (tag `vX.Y.Z`).
+
 ## Sviluppo
 
 ```bash

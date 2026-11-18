@@ -19,7 +19,8 @@ Prima release candidate. Raccoglie tutto lo sviluppo fatto finora.
 - Export dei giorni completati nel foglio Log dell'xlsx originale, senza perderne formattazione e formule.
 - Protezione dei dati all'import di una scheda diversa: conferma e backup ripristinabile.
 - Persistenza su storage nativo (Android e iOS) oltre a `localStorage`.
-- Web app installabile (PWA) e funzionante offline, pubblicata su GitLab Pages.
+- Web app installabile (PWA) e funzionante offline, pubblicata su GitLab Pages solo per le versioni rilasciate, come alternativa per iPhone senza computer.
+- Guide d'installazione semplici per Android, iPhone con computer (Sideloadly/AltStore) e iPhone dal browser (`docs/installazione`).
 - Shell iOS (xtool) e app Android (Capacitor).
 - Design "Orbita": ogni schermata entra senza scorrimento su iPhone 14 Pro, interfaccia in italiano.
 - Versione e commit della build visibili nella schermata Scheda, con l'elenco delle licenze di terze parti.
