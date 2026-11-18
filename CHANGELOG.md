@@ -1,0 +1,34 @@
+# Changelog
+
+Tutte le modifiche rilevanti di questo progetto sono annotate in questo file.
+
+Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e il progetto adotta il [Semantic Versioning](https://semver.org/lang/it/). La versione è definita in `package.json` ed è ripresa dalla build Android; `ios/Info.plist` riporta la stessa versione senza il suffisso `-rc` (controllato da `test/version.test.js`).
+
+## [1.0.0-rc.1] - non rilasciata
+
+Prima release candidate. Raccoglie tutto lo sviluppo fatto finora.
+
+### Aggiunto
+
+- Import della scheda del personal trainer da xlsx: una riga per esercizio, settimane (`Settimana N`) e giorni (`Giorno N`), range di ripetizioni e RIR, AMRAP, superset, recuperi nei formati `3'`, `2'30"`, `90"`.
+- Schede senza settimane trattate come modello settimanale che si ripete, con i carichi effettivamente usati come obiettivi della settimana successiva.
+- Registrazione delle serie toccando il RIR, con ripetizioni e carico modificabili, annullamento dell'ultima serie, note per serie, serie di riscaldamento, esercizi e giorni saltati.
+- Timer di recupero che resta corretto con l'app in background, con notifica a schermo bloccato su Android (allarme esatto) e iOS, e ripristino del recupero in corso alla riapertura.
+- Ultima prestazione dello stesso esercizio mostrata durante l'allenamento.
+- Storico per mese con confronto tra programma e serie svolte, e vista Progressi con grafico della serie migliore per data, anche dalle sessioni del foglio Log dell'xlsx.
+- Export dei giorni completati nel foglio Log dell'xlsx originale, senza perderne formattazione e formule.
+- Protezione dei dati all'import di una scheda diversa: conferma e backup ripristinabile.
+- Persistenza su storage nativo (Android e iOS) oltre a `localStorage`.
+- Web app installabile (PWA) e funzionante offline, pubblicata su GitLab Pages.
+- Shell iOS (xtool) e app Android (Capacitor).
+- Design "Orbita": ogni schermata entra senza scorrimento su iPhone 14 Pro, interfaccia in italiano.
+- Licenza GNU GPL v3 o successiva.
+
+### Corretto
+
+- Una scheda con una settimana o un giorno senza esercizi faceva bloccare l'app a ogni avvio: ora settimane e giorni vuoti vengono ignorati, anche nei dati già salvati.
+- Esportare un file già esportato e reimportato duplicava le righe nel foglio Log: ora vengono scritte solo le serie non ancora presenti.
+
+### Sicurezza
+
+- Il file di esempio `scheda_allenamento.xlsx` non contiene più dati personali.
