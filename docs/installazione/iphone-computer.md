@@ -4,7 +4,7 @@ Apple permette di installare app fuori dall'App Store solo passando da un comput
 
 Ti servono:
 
-- un computer **Windows o Mac**;
+- un computer **Windows o Mac** (con Linux questi programmi non funzionano: usa la [versione dal browser](iphone-web.md));
 - il cavo per collegare l'iPhone;
 - il tuo Apple ID (email e password).
 

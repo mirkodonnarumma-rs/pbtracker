@@ -15,6 +15,8 @@ GymBro non è sul Play Store né sull'App Store: lo scarichi dalla pagina **Rele
 - **Con il computer** hai l'app completa: ti avvisa a fine recupero anche a schermo spento. Però Apple la fa scadere ogni 7 giorni e va rinnovata (il programma può farlo da solo se il computer è acceso).
 - **Dal browser** non serve nulla e non scade mai, ma il suono di fine recupero si sente solo con l'app aperta.
 
+**Hai solo un computer Linux?** I programmi per installare l'app su iPhone funzionano solo su Windows e Mac: usa la versione [dal browser](iphone-web.md).
+
 Puoi anche provare prima quella dal browser e passare all'altra più avanti. Attenzione: sono due app separate e i dati **non** passano dall'una all'altra.
 
 ## Dove trovo la pagina Releases?
