@@ -149,7 +149,19 @@ export async function parseProgramXlsx(arrayBuffer) {
   }
 
   // No "Settimana N" anywhere: the sheet is a one-week template the app repeats indefinitely.
-  return sawWeekMarker ? { weeks } : { weeks, repeat: true };
+  return withoutEmptyWeeks(sawWeekMarker ? { weeks } : { weeks, repeat: true });
+}
+
+/**
+ * Drops days without exercises and weeks without days — e.g. a "Settimana 4" header whose rows the PT
+ * hasn't filled in yet. The app needs every week to have a day and every day an exercise: an empty one
+ * can't be selected or shown. Keys are kept, so logs stay attached to their days. Null if nothing is left.
+ */
+export function withoutEmptyWeeks(program) {
+  const weeks = (program?.weeks || [])
+    .map((w) => ({ ...w, days: (w.days || []).filter((d) => d.exercises?.length > 0) }))
+    .filter((w) => w.days.length > 0);
+  return weeks.length ? { ...program, weeks } : null;
 }
 
 // Excel date serial (e.g. 46316) or "dd/mm/yyyy" text → "yyyy-mm-dd"; anything else → null.

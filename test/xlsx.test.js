@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as XLSX from 'xlsx';
-import { parseProgramXlsx, parseSheetHistory } from '../src/importProgram.js';
+import { parseProgramXlsx, parseSheetHistory, withoutEmptyWeeks } from '../src/importProgram.js';
 import { buildUpdatedWorkbook } from '../src/exportProgram.js';
 
 const toBuffer = (rowsBySheet) => {
@@ -71,4 +71,24 @@ test('export writes done days to the Log, and import reads them back', async () 
 
   const reimported = await parseProgramXlsx(buffer);
   assert.deepEqual(reimported.weeks, program.weeks, 'exporting leaves the program as it was');
+});
+
+test('weeks and days without exercises are dropped, keeping the keys of the others', async () => {
+  const header = (week) => [week, 'Esercizio', 'Serie', 'Reps', 'Carico'];
+  const program = await parseProgramXlsx(toBuffer({
+    Scheda: [header('Settimana 1'), ['Giorno 1', 'Squat', 3, 5, 100], header('Settimana 2'), header('Settimana 3'), ['Giorno 1', 'Panca', 3, 5, 80]],
+  }));
+  assert.deepEqual(program.weeks.map((w) => w.key), ['W1', 'W3']);
+  assert.ok(program.weeks.every((w) => w.days.length > 0 && w.days.every((d) => d.exercises.length > 0)));
+});
+
+test('a stored program with an empty week is repaired, one with nothing left is discarded', () => {
+  const day = (key, exercises) => ({ key, label: key, exercises });
+  const squat = { name: 'Squat', note: '', rest: 90, sets: [{ reps: 5, load: 100, rir: 1 }] };
+  const stored = { repeat: true, weeks: [{ key: 'W1', days: [day('D1', [squat]), day('D2', [])] }, { key: 'W2', days: [] }] };
+  const repaired = withoutEmptyWeeks(stored);
+  assert.equal(repaired.repeat, true);
+  assert.deepEqual(repaired.weeks.map((w) => [w.key, w.days.map((d) => d.key)]), [['W1', ['D1']]]);
+  assert.equal(withoutEmptyWeeks({ weeks: [{ key: 'W1', days: [] }] }), null);
+  assert.equal(withoutEmptyWeeks(null), null);
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, dayStatus, dayName, weekName } from './exercises';
-import { parseProgramXlsx, parseSheetHistory } from './importProgram';
+import { parseProgramXlsx, parseSheetHistory, withoutEmptyWeeks } from './importProgram';
 import { buildUpdatedWorkbook, isoToday } from './exportProgram';
 import { getItem, setItem } from './storage';
 import { primeRestSound } from './restSound';
@@ -90,8 +90,9 @@ function loadStoredJson(key) {
   }
 }
 
+// Also repairs a program saved by older versions with an empty week, which would crash the app.
 function loadStoredProgram() {
-  return loadStoredJson(PROGRAM_STORAGE_KEY);
+  return withoutEmptyWeeks(loadStoredJson(PROGRAM_STORAGE_KEY));
 }
 
 function loadStoredLogs() {
@@ -519,8 +520,10 @@ export default function App() {
 
   // Swaps with the current program, so a restore can be undone the same way.
   function restoreBackup() {
-    const saved = loadStoredJson(BACKUP_STORAGE_KEY);
-    if (!saved) return;
+    const stored = loadStoredJson(BACKUP_STORAGE_KEY);
+    const restored = withoutEmptyWeeks(stored?.program);
+    if (!restored) return;
+    const saved = { ...stored, program: restored };
     saveBackup();
     storeSource(saved);
     switchProgram(saved.program, saved);
