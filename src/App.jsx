@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, dayStatus, dayName, weekName } from './exercises';
-import { parseProgramXlsx, parseSheetHistory, withoutEmptyWeeks } from './importProgram';
+import { MAX_XLSX_BYTES, parseProgramXlsx, parseSheetHistory, withoutEmptyWeeks } from './importProgram';
 import { buildUpdatedWorkbook, isoToday } from './exportProgram';
 import { getItem, setItem } from './storage';
 import { primeRestSound } from './restSound';
@@ -456,6 +456,11 @@ export default function App() {
   }
 
   function importProgramFile(file) {
+    // Checked before reading, so a huge file never gets loaded into memory.
+    if (file.size > MAX_XLSX_BYTES) {
+      setImportError('Il file è troppo grande: una scheda non supera di solito qualche centinaio di KB.');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = async () => {
       try {

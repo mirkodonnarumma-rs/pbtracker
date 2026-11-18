@@ -45,6 +45,23 @@ function parseRest(v) {
 
 const DEFAULT_REST = 90;
 
+// Largest xlsx accepted: a real PT sheet is a few tens of KB, and the file is also kept in storage.
+export const MAX_XLSX_BYTES = 5 * 1024 * 1024;
+
+// Plausible bounds per column, so a typo or a malformed file (Serie = 10000000, a negative load) is
+// reported instead of freezing the app or filling storage. Serie 0 is kept as before (one set).
+export const LIMITS = {
+  serie: { min: 0, max: 20, label: 'Serie' },
+  reps: { min: 0, max: 100, label: 'Reps' },
+  carico: { min: 0, max: 1000, label: 'Carico' },
+  rir: { min: 0, max: 10, label: 'RIR' },
+  recupero: { min: 0, max: 3600, label: 'Recupero (secondi)' },
+};
+
+function tooBig(arrayBuffer) {
+  return arrayBuffer.byteLength > MAX_XLSX_BYTES;
+}
+
 /**
  * PT sheet shape (one row per exercise, not per set): a header row containing at least
  * "Esercizio | Serie | Reps" plus optionally "Carico…", "Rir", "Recupero", "Superset", "Note".
@@ -57,6 +74,7 @@ const DEFAULT_REST = 90;
  * sheets without such a header (e.g. "Volume", "Log") are ignored.
  */
 export async function parseProgramXlsx(arrayBuffer) {
+  if (tooBig(arrayBuffer)) throw new Error('Il file è troppo grande: una scheda non supera di solito qualche centinaio di KB.');
   const XLSX = await import('xlsx');
   const wb = XLSX.read(arrayBuffer, { type: 'array', cellFormula: false });
   if (!wb.SheetNames.length) throw new Error('Il file non contiene fogli leggibili.');
@@ -78,14 +96,15 @@ export async function parseProgramXlsx(arrayBuffer) {
 
   wb.SheetNames.forEach((sheetName) => {
     const sheet = wb.Sheets[sheetName];
-    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false, blankrows: true });
+    const firstRow = XLSX.utils.decode_range(sheet['!ref'] || 'A1').s.r;
 
     let colIdx = null;
     let dayMarkerCol = 0;
     let currentWeek = null;
     let currentDay = null;
 
-    rows.forEach((row) => {
+    rows.forEach((row, i) => {
       if (!row.some((c) => norm(c) !== '')) return;
 
       const header = findHeaderMap(row);
@@ -124,7 +143,21 @@ export async function parseProgramXlsx(arrayBuffer) {
       const reps = Math.round(firstNumber(repsTxt) ?? 0);
       const load = colIdx.carico != null ? firstNumber(row[colIdx.carico]) : null;
       const rir = firstNumber(rirTxt) ?? 0;
-      const rest = colIdx.recupero != null ? (parseRest(row[colIdx.recupero]) ?? DEFAULT_REST) : DEFAULT_REST;
+      const restTxt = colIdx.recupero != null ? norm(row[colIdx.recupero]) : '';
+      const rest = restTxt ? (parseRest(restTxt) ?? DEFAULT_REST) : DEFAULT_REST;
+
+      // Leading minus signs count as negative even where the parsing above drops them (e.g. "-3'").
+      const check = (limit, value, text) => {
+        const negative = /^-\s*\d/.test(norm(text));
+        if (value == null && !negative) return;
+        if (!negative && value >= limit.min && value <= limit.max) return;
+        throw new Error(`Valore non valido nel foglio "${sheetName}", riga ${firstRow + i + 1} (${name}): ${limit.label} deve essere tra ${limit.min} e ${limit.max}, trovato "${norm(text)}".`);
+      };
+      check(LIMITS.serie, setsCount, row[colIdx.serie]);
+      check(LIMITS.reps, reps, repsTxt);
+      check(LIMITS.carico, load, colIdx.carico != null ? row[colIdx.carico] : '');
+      check(LIMITS.rir, rir, rirTxt);
+      check(LIMITS.recupero, rest, restTxt);
 
       const isRange = (t) => /\d\s*[-–]\s*\d/.test(t);
       const tags = [];
@@ -181,6 +214,7 @@ export function cellDate(v) {
  * warm-up sets (Serie n° "A1", "A2"…, not working volume) are skipped. No Log → [].
  */
 export async function parseSheetHistory(arrayBuffer) {
+  if (tooBig(arrayBuffer)) return [];
   const XLSX = await import('xlsx');
   const wb = XLSX.read(arrayBuffer, { type: 'array', cellFormula: false });
   const name = wb.SheetNames.find((n) => normLower(n) === 'log');

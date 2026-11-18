@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as XLSX from 'xlsx';
-import { parseProgramXlsx, parseSheetHistory, withoutEmptyWeeks } from '../src/importProgram.js';
+import { MAX_XLSX_BYTES, parseProgramXlsx, parseSheetHistory, withoutEmptyWeeks } from '../src/importProgram.js';
 import { buildUpdatedWorkbook } from '../src/exportProgram.js';
 
 const toBuffer = (rowsBySheet) => {
@@ -112,4 +112,33 @@ test('exporting an exported file adds only the sets not already in the Log', asy
   const more = await buildUpdatedWorkbook(again.bytes, program, { 'W1|D1': day1, 'W1|D2': day2 }, {}, {});
   assert.deepEqual([more.rows, more.alreadyLogged], [2, 5]);
   assert.equal(await setsInLog(more.bytes), 7);
+});
+
+test('values out of range are refused with the sheet, row and column', async () => {
+  const header = ['Giorno', 'Esercizio', 'Serie', 'Reps', 'Carico', 'Rir', 'Recupero'];
+  const parse = (row) => parseProgramXlsx(toBuffer({ Scheda: [header, ['Giorno 1', 'Panca', 3, 5, 80, 1, "2'"], row] }));
+  await assert.rejects(parse(['Giorno 1', 'Squat', 10000000, 5, 100, 1, "3'"]), /foglio "Scheda", riga 3 \(Squat\): Serie deve essere tra 0 e 20/);
+  await assert.rejects(parse(['Giorno 1', 'Squat', 3, -5, 100, 1, "3'"]), /Reps/);
+  await assert.rejects(parse(['Giorno 1', 'Squat', 3, 5, -100, 1, "3'"]), /Carico/);
+  await assert.rejects(parse(['Giorno 1', 'Squat', 3, 5, 100, 12, "3'"]), /RIR/);
+  await assert.rejects(parse(['Giorno 1', 'Squat', 3, 5, 100, 1, "-3'"]), /Recupero/);
+  await assert.rejects(parse(['Giorno 1', 'Squat', 3, 5, 100, 1, "90'"]), /Recupero/);
+});
+
+test('values at the limits, ranges, AMRAP and blanks are still accepted', async () => {
+  const header = ['Giorno', 'Esercizio', 'Serie', 'Reps', 'Carico', 'Rir', 'Recupero'];
+  const program = await parseProgramXlsx(toBuffer({ Scheda: [header,
+    ['Giorno 1', 'Squat', 20, '6-8', 1000, '1-2', "60'"],
+    ['Giorno 1', 'Trazioni', 3, 'AMRAP', '', '-', ''],
+  ] }));
+  const [squat, pullUp] = program.weeks[0].days[0].exercises;
+  assert.equal(squat.sets.length, 20);
+  assert.deepEqual(squat.sets[0], { reps: 6, load: 1000, rir: 1 });
+  assert.equal(squat.rest, 3600);
+  assert.deepEqual(pullUp.sets[0], { reps: 0, load: null, rir: 0 });
+});
+
+test('a file over the size limit is refused before parsing', async () => {
+  await assert.rejects(parseProgramXlsx(new ArrayBuffer(MAX_XLSX_BYTES + 1)), /troppo grande/);
+  assert.deepEqual(await parseSheetHistory(new ArrayBuffer(MAX_XLSX_BYTES + 1)), []);
 });
