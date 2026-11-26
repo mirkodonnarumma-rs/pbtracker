@@ -56,4 +56,4 @@ Lo sviluppatore non tratta i dati che inserisci nell'app, quindi non c'è nulla 
 
 ## Contatti e modifiche
 
-Per domande su questa informativa apri una issue nel repository GitHub del progetto. Per problemi di sicurezza segui [SECURITY.md](SECURITY.md). Se l'informativa cambia, la nuova versione è pubblicata nel repository con la data di aggiornamento e le modifiche sono indicate nel [CHANGELOG](CHANGELOG.md).
+Per domande su questa informativa apri una issue nel [repository GitHub del progetto](https://github.com/mirkodonnarumma-rs/pbtracker/issues). Per problemi di sicurezza segui [SECURITY.md](SECURITY.md). Se l'informativa cambia, la nuova versione è pubblicata nel repository con la data di aggiornamento e le modifiche sono indicate nel [CHANGELOG](CHANGELOG.md).

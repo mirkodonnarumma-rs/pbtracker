@@ -13,7 +13,7 @@ Le correzioni, comprese quelle di sicurezza, escono solo come nuova versione. È
 
 **Non aprire una issue pubblica** per un problema di sicurezza.
 
-Usa la segnalazione privata di GitHub: nel repository, tab **Security** → **Report a vulnerability**. La segnalazione resta visibile solo a te e al maintainer finché non viene pubblicata una correzione.
+Usa la segnalazione privata di GitHub: nel [repository](https://github.com/mirkodonnarumma-rs/pbtracker), tab **Security** → **Report a vulnerability** (oppure direttamente da [qui](https://github.com/mirkodonnarumma-rs/pbtracker/security/advisories/new)). La segnalazione resta visibile solo a te e al maintainer finché non viene pubblicata una correzione.
 
 Indica, se puoi:
 

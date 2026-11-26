@@ -21,7 +21,7 @@ Puoi anche provare prima quella dal browser e passare all'altra più avanti. Att
 
 ## Dove trovo la pagina Releases?
 
-Apri la pagina del progetto e tocca **Releases**: su computer è nella colonna a destra, su telefono più in basso. In cima trovi l'ultima versione con i file da scaricare e, nella descrizione, il link della versione web.
+Vai su **[github.com/mirkodonnarumma-rs/pbtracker/releases](https://github.com/mirkodonnarumma-rs/pbtracker/releases)**, oppure apri la [pagina del progetto](https://github.com/mirkodonnarumma-rs/pbtracker) e tocca **Releases**: su computer è nella colonna a destra, su telefono più in basso. In cima trovi l'ultima versione con i file da scaricare e, nella descrizione, il link della versione web.
 
 ## I tuoi dati
 
@@ -29,4 +29,4 @@ I dati restano sul tuo telefono. Se cancelli l'app, si cancellano anche loro. Og
 
 ## Qualcosa non funziona?
 
-Apri una segnalazione nella sezione **Issues** del progetto, spiegando cosa hai fatto, cosa è successo e che telefono hai.
+Apri una segnalazione nella sezione **[Issues](https://github.com/mirkodonnarumma-rs/pbtracker/issues)** del progetto, spiegando cosa hai fatto, cosa è successo e che telefono hai.
