@@ -1,6 +1,6 @@
 # Informativa privacy
 
-*Ultimo aggiornamento: 18 novembre 2026. Vale per l'app GymBro (Powerbuilding Tracker) dalla versione 1.0.0 su Android, iOS e web.*
+*Ultimo aggiornamento: 26 novembre 2026. Vale per l'app PB Tracker by Mirko (già GymBro) dalla versione 1.0.0 su Android, iOS e web.*
 
 ## In breve
 
@@ -46,7 +46,7 @@ I dati restano finché non li cancelli tu. Lo sviluppatore non applica scadenze,
 
 ## Cancellare i dati
 
-- **Android:** *Impostazioni → App → Powerbuilding Tracker → Spazio di archiviazione → Cancella dati*, oppure disinstalla l'app. Eventuali copie nel backup Google si gestiscono dalle impostazioni del backup.
+- **Android:** *Impostazioni → App → PB Tracker → Spazio di archiviazione → Cancella dati*, oppure disinstalla l'app. Eventuali copie nel backup Google si gestiscono dalle impostazioni del backup.
 - **iOS:** disinstalla l'app. Eventuali copie in iCloud si gestiscono dalle impostazioni di iCloud.
 - **Web:** cancella i dati del sito dalle impostazioni del browser.
 

@@ -24,7 +24,7 @@ Indica, se puoi:
 
 ## Cosa aspettarti
 
-GymBro è un progetto personale mantenuto da una sola persona nel tempo libero. Gli impegni sono quindi indicativi:
+PB Tracker è un progetto personale mantenuto da una sola persona nel tempo libero. Gli impegni sono quindi indicativi:
 
 - conferma di ricezione entro 7 giorni;
 - prima valutazione (confermata o no, gravità) entro 14 giorni;

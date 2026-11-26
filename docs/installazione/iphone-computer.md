@@ -1,4 +1,4 @@
-# Installare GymBro su iPhone con il computer
+# Installare PB Tracker su iPhone con il computer
 
 Apple permette di installare app fuori dall'App Store solo passando da un computer. Usiamo un programma gratuito, **Sideloadly**, e il tuo account Apple (lo stesso che usi sull'iPhone).
 
@@ -17,7 +17,7 @@ La parte sul computer si fa una volta sola. Poi l'app va rinnovata ogni 7 giorni
 Poi, su Windows e su Mac:
 
 1. Vai su **sideloadly.io**, scarica Sideloadly e installalo.
-2. Dalla pagina **Releases** di GymBro (vedi [dove trovarla](README.md#dove-trovo-la-pagina-releases)) scarica il file che finisce con **`.ipa`** (per esempio `GymBro-1.0.0.ipa`).
+2. Dalla pagina **Releases** di PB Tracker (vedi [dove trovarla](README.md#dove-trovo-la-pagina-releases)) scarica il file che finisce con **`.ipa`** (per esempio `PBTracker-1.0.0.ipa`).
 
 ## 2. Installa l'app
 
@@ -26,7 +26,7 @@ Poi, su Windows e su Mac:
 3. Trascina il file `.ipa` nella finestra di Sideloadly.
 4. Nel campo **Apple account** scrivi la tua email Apple, poi premi **Start**.
 5. Inserisci la password dell'Apple ID. Se ti arriva un codice sull'iPhone, scrivilo in Sideloadly.
-6. Aspetta la scritta **Done**: l'icona di GymBro compare sull'iPhone.
+6. Aspetta la scritta **Done**: l'icona di PB Tracker compare sull'iPhone.
 
 > La password va solo ad Apple. Se preferisci, puoi creare un Apple ID nuovo apposta.
 
@@ -36,8 +36,8 @@ Se tocchi l'icona adesso, l'iPhone dice che lo sviluppatore non è attendibile. 
 
 1. **Impostazioni → Generali → VPN e gestione dispositivi.** Tocca la voce con la tua email, poi **Autorizza** e conferma.
 2. **Impostazioni → Privacy e sicurezza → Modalità sviluppatore** (in fondo alla pagina). Attivala e tocca **Riavvia**. Dopo il riavvio, tocca **Attiva** e inserisci il codice.
-   Se la voce non c'è, chiudi e riapri l'app GymBro una volta e torna a controllare.
-3. Apri GymBro. Fatto!
+   Se la voce non c'è, chiudi e riapri l'app PB Tracker una volta e torna a controllare.
+3. Apri PB Tracker. Fatto!
 
 La prima volta che fai partire un recupero, l'app chiede di mandarti notifiche: rispondi **Consenti**, così senti la fine del recupero anche a schermo spento.
 
@@ -54,7 +54,7 @@ Scarica il nuovo `.ipa` dalla pagina Releases e rifai il passo 2. **Non cancella
 
 ## In alternativa: AltStore
 
-Se Sideloadly non va d'accordo con il tuo computer, puoi usare **AltStore** (altstore.io), un programma gratuito che fa la stessa cosa e rinnova l'app in automatico via Wi-Fi. Segui la guida sul loro sito per installare AltStore, poi da AltStore sull'iPhone tocca **+** e scegli il file `.ipa` di GymBro.
+Se Sideloadly non va d'accordo con il tuo computer, puoi usare **AltStore** (altstore.io), un programma gratuito che fa la stessa cosa e rinnova l'app in automatico via Wi-Fi. Segui la guida sul loro sito per installare AltStore, poi da AltStore sull'iPhone tocca **+** e scegli il file `.ipa` di PB Tracker.
 
 ## Se qualcosa va storto
 

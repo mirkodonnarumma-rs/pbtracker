@@ -1,4 +1,4 @@
-# GymBro — Powerbuilding Tracker
+# PB Tracker by Mirko
 
 React + Vite web app, impacchettata con [Capacitor](https://capacitorjs.com) per Android e con una shell SwiftUI ([xtool](https://github.com/xtool-org/xtool)) per iOS. Nessun backend: i dati restano sul telefono, in `localStorage` e in una copia nello storage nativo (vedi sotto).
 
@@ -50,14 +50,14 @@ location.reload();
 
 **Firefox (dev)**: DevTools (`F12`) → tab *Archiviazione* (*Storage*) → *Archiviazione locale* → seleziona l'origine → elimina le chiavi (tasto destro → *Delete*), o l'icona del cestino per tutte. Dati sotto `~/.mozilla/firefox/<profilo>/storage/default/http+++localhost+5173/ls/`.
 
-**Android (app installata via Capacitor)**: i dati vivono nello storage privato dell'app (`localStorage` della WebView sotto `/data/data/com.gymbro.powerbuilding/app_webview/`, la copia nativa nelle SharedPreferences), non accessibile da file manager né senza root. Per ripulire vanno cancellati entrambi, quindi tutti i dati dell'app:
+**Android (app installata via Capacitor)**: i dati vivono nello storage privato dell'app (`localStorage` della WebView sotto `/data/data/it.mirkodonnarumma.pbtracker/app_webview/`, la copia nativa nelle SharedPreferences), non accessibile da file manager né senza root. Per ripulire vanno cancellati entrambi, quindi tutti i dati dell'app:
 
 - **Dal telefono, senza root/adb** (equivale a disinstallare e reinstallare):
-  Impostazioni → App → GymBro (Powerbuilding Tracker) → Archiviazione → *Cancella dati* (o *Svuota cache e dati*).
+  Impostazioni → App → PB Tracker → Archiviazione → *Cancella dati* (o *Svuota cache e dati*).
 
 - **Stessa cosa da `adb`**, con device/emulatore collegato:
   ```bash
-  adb shell pm clear com.gymbro.powerbuilding
+  adb shell pm clear it.mirkodonnarumma.pbtracker
   ```
 
 - **Per ispezionare le singole chiavi**: attiva *Opzioni sviluppatore → Debug USB* sul telefono, collegalo via USB, apri `chrome://inspect` su Chrome desktop e apri i DevTools della WebView dell'app (visibile solo con una build debuggable, non con le release firmate): *Application → Local Storage*. Serve per leggere, non per cancellare: una chiave tolta da lì torna dallo storage nativo al riavvio.
@@ -94,7 +94,7 @@ Prerequisiti: [Android Studio](https://developer.android.com/studio) installato 
 1. Genera il keystore una volta sola, **fuori dal repository**:
    ```bash
    mkdir -p ~/.android-keystores
-   keytool -genkeypair -v -keystore ~/.android-keystores/gymbro-release.jks -alias gymbro -keyalg RSA -keysize 4096 -validity 10000
+   keytool -genkeypair -v -keystore ~/.android-keystores/pbtracker-release.jks -alias pbtracker -keyalg RSA -keysize 4096 -validity 10000
    ```
 2. Copia `android/keystore.properties.example` in `android/keystore.properties` e compila percorso, alias e password.
 3. Fai un backup del keystore e delle password in un posto sicuro (es. password manager): senza lo stesso keystore nessun aggiornamento si installa sopra l'APK già distribuito, bisogna disinstallare e si perdono i dati.
@@ -143,7 +143,7 @@ Il percorso di `xtool install` è relativo alla cartella da cui lo lanci: da `io
 ### Limiti
 
 - Con un Apple ID gratuito il certificato dura 7 giorni: poi va rifirmato e reinstallato con `xtool dev`.
-- Con un Apple ID gratuito sull'iPhone possono stare al massimo 3 app firmate da te. Se sono già 3, l'installazione fallisce con `ApplicationVerificationFailed` ("maximum number of installed apps using a free developer profile"), a volte anche quando aggiorni un'app già presente: disinstalla una delle **altre** app e riprova. Non disinstallare GymBro per aggiornarla: cancellarla cancella anche i dati (prima fai *Scheda → Backup*).
+- Con un Apple ID gratuito sull'iPhone possono stare al massimo 3 app firmate da te. Se sono già 3, l'installazione fallisce con `ApplicationVerificationFailed` ("maximum number of installed apps using a free developer profile"), a volte anche quando aggiorni un'app già presente: disinstalla una delle **altre** app e riprova. Non disinstallare PB Tracker per aggiornarla: cancellarla cancella anche i dati (prima fai *Scheda → Backup*).
 - La fine del recupero arriva anche a telefono bloccato con una notifica locale (`RestNotifier` in `WebView.swift`): iOS chiede il permesso la prima volta che parte un recupero. Se lo neghi, il suono c'è solo con l'app aperta.
 
 ## Versione e changelog

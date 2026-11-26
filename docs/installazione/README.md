@@ -1,6 +1,6 @@
-# Come installare GymBro
+# Come installare PB Tracker
 
-GymBro non è sul Play Store né sull'App Store: lo scarichi dalla pagina **Releases** del progetto e lo installi tu. Ci vogliono pochi minuti.
+PB Tracker non è sul Play Store né sull'App Store: lo scarichi dalla pagina **Releases** del progetto e lo installi tu. Ci vogliono pochi minuti.
 
 **Che telefono hai?**
 
@@ -8,7 +8,7 @@ GymBro non è sul Play Store né sull'App Store: lo scarichi dalla pagina **Rele
 |---|---|---|
 | Android | [Installare su Android](android.md) | No |
 | iPhone, modo più completo | [Installare su iPhone con il computer](iphone-computer.md) | Sì, Windows o Mac |
-| iPhone, modo più semplice | [Usare GymBro su iPhone dal browser](iphone-web.md) | No |
+| iPhone, modo più semplice | [Usare PB Tracker su iPhone dal browser](iphone-web.md) | No |
 
 **Su iPhone, quale scegliere?**
 

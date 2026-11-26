@@ -1,6 +1,6 @@
-# Usare GymBro su iPhone dal browser
+# Usare PB Tracker su iPhone dal browser
 
-Il modo più semplice: niente computer, niente account, nessuna scadenza. GymBro si apre da un'icona sulla schermata Home, come un'app normale, e funziona anche senza internet.
+Il modo più semplice: niente computer, niente account, nessuna scadenza. PB Tracker si apre da un'icona sulla schermata Home, come un'app normale, e funziona anche senza internet.
 
 ## Installala
 
@@ -8,7 +8,7 @@ Il modo più semplice: niente computer, niente account, nessuna scadenza. GymBro
 2. Vai alla pagina **Releases** del progetto (vedi [dove trovarla](README.md#dove-trovo-la-pagina-releases)) e tocca il link della **versione web** nella descrizione dell'ultima versione.
 3. Tocca il pulsante **Condividi** (il quadrato con la freccia verso l'alto, in basso al centro).
 4. Scorri e tocca **Aggiungi alla schermata Home**, poi **Aggiungi**.
-5. Chiudi Safari e apri GymBro dalla nuova icona. Usa sempre questa icona, non Safari: è l'icona a tenere i tuoi dati.
+5. Chiudi Safari e apri PB Tracker dalla nuova icona. Usa sempre questa icona, non Safari: è l'icona a tenere i tuoi dati.
 
 ## Cosa cambia rispetto all'app con il computer
 
