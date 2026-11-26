@@ -4,7 +4,25 @@ Tutte le modifiche rilevanti di questo progetto sono annotate in questo file.
 
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e il progetto adotta il [Semantic Versioning](https://semver.org/lang/it/). La versione è definita in `package.json` ed è ripresa dalla build Android; `ios/Info.plist` riporta la stessa versione senza il suffisso `-rc` (controllato da `test/version.test.js`).
 
-## [1.0.0-rc.3] - non rilasciata
+## [1.0.0-rc.4] - non rilasciata
+
+L'app cambia nome e identità: per Android e iPhone è un'app nuova.
+
+### Modificato
+
+- Nuovo nome: **PB Tracker by Mirko**, con "PB Tracker" sotto l'icona. "GymBro" era già il nome di molte app di fitness e di un marchio registrato.
+- Nuovo identificativo dell'app, `it.mirkodonnarumma.pbtracker`, e nuova firma dell'app Android.
+
+### Da fare se hai già una versione precedente
+
+La nuova versione non aggiorna quella vecchia: si installa accanto. Per portare i tuoi dati:
+
+1. Nella vecchia app vai su *Scheda → Backup → Salva backup* e conserva il file.
+2. Installa la nuova app. Su iPhone con un Apple ID gratuito la nuova app occupa uno dei 3 posti: se sono già pieni, disinstalla un'**altra** app, non quella vecchia, finché non hai portato i dati.
+3. Nella nuova app vai su *Scheda → Backup → Ripristina…* e scegli il file.
+4. Controlla che ci sia tutto, poi disinstalla la vecchia app.
+
+## [1.0.0-rc.3] - 2026-11-26
 
 Stesse funzioni della rc.2, per provare su iPhone le modifiche e le correzioni fatte per Android.
 
