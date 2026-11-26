@@ -40,3 +40,20 @@ pages:
     - public
   rules:
   - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+
+# A release candidate tag such as v1.0.0-rc.2 keeps its web build as a downloadable artifact of the
+# pipeline instead, so it can be tried without replacing the published site.
+rc-build:
+  stage: deploy
+  image: node:22
+  needs: [verify]
+  script:
+  - npm ci
+  - npm run build
+  artifacts:
+    name: gymbro-web-$CI_COMMIT_TAG
+    paths:
+    - dist
+    expire_in: 90 days
+  rules:
+  - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+-rc\.\d+$/
