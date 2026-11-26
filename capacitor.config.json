@@ -1,5 +1,10 @@
 {
   "appId": "com.gymbro.powerbuilding",
   "appName": "Powerbuilding Tracker",
-  "webDir": "dist"
+  "webDir": "dist",
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
 }
