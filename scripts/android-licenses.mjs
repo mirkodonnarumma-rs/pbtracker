@@ -3,7 +3,9 @@
 // vite.config.js appends the file to third-party-licenses.txt. Run after changing Android dependencies:
 //   node scripts/android-licenses.mjs
 // It reads the resolved release classpath from Gradle and each library's license from its POM (or its
-// parent's) in the Gradle cache, so the dependencies must have been downloaded by a build first.
+// parent's) in the Gradle cache, so the dependencies must have been downloaded by a build first. Gradle
+// may resolve a library through its .module metadata and never cache the POM: that one is fetched from
+// the public repository (Google Maven for AndroidX, Maven Central otherwise).
 import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -46,23 +48,26 @@ for (const m of gradle.matchAll(/([\w.-]+):([\w.-]+):(\d[^\s()]*)(?: -> (\d[^\s(
   coords.add(`${m[1]}:${m[2]}:${m[4] || m[3]}`);
 }
 
-function pomOf(group, artifact, version) {
+async function pomOf(group, artifact, version) {
   const dir = join(cache, group, artifact, version);
-  if (!existsSync(dir)) return null;
-  for (const hash of readdirSync(dir)) {
-    const pom = readdirSync(join(dir, hash)).find((f) => f.endsWith('.pom'));
-    if (pom) return readFileSync(join(dir, hash, pom), 'utf8');
+  if (existsSync(dir)) {
+    for (const hash of readdirSync(dir)) {
+      const pom = readdirSync(join(dir, hash)).find((f) => f.endsWith('.pom'));
+      if (pom) return readFileSync(join(dir, hash, pom), 'utf8');
+    }
   }
-  return null;
+  const repo = group.startsWith('androidx.') || group.startsWith('com.android') ? 'https://dl.google.com/dl/android/maven2' : 'https://repo.maven.apache.org/maven2';
+  const res = await fetch(`${repo}/${group.replaceAll('.', '/')}/${artifact}/${version}/${artifact}-${version}.pom`);
+  return res.ok ? res.text() : null;
 }
 
-function licenseOf(group, artifact, version) {
-  const pom = pomOf(group, artifact, version);
+async function licenseOf(group, artifact, version) {
+  const pom = await pomOf(group, artifact, version);
   if (!pom) return null;
   const names = [...(pom.match(/<licenses>[\s\S]*?<\/licenses>/)?.[0] || '').matchAll(/<name>([^<]*)<\/name>/g)].map((m) => m[1].trim());
   if (names.length) return names.join(' / ');
   const parent = pom.match(/<parent>[\s\S]*?<groupId>([^<]+)<\/groupId>[\s\S]*?<artifactId>([^<]+)<\/artifactId>[\s\S]*?<version>([^<]+)<\/version>/);
-  return parent ? licenseOf(parent[1], parent[2], parent[3]) : null;
+  return parent ? await licenseOf(parent[1], parent[2], parent[3]) : null;
 }
 
 // The Apache-2.0 terms, from the copy SheetJS ships; its appendix carries SheetJS's own copyright, so it stops before.
@@ -74,14 +79,15 @@ function apacheTerms() {
 }
 
 const isApache = (name) => /apache/i.test(name || '');
-const libraries = [...coords].sort().map((coord) => {
+const libraries = [];
+for (const coord of [...coords].sort()) {
   const [group, artifact, version] = coord.split(':');
   const override = OVERRIDES[`${group}:${artifact}`];
-  const license = override?.license || licenseOf(group, artifact, version);
+  const license = override?.license || await licenseOf(group, artifact, version);
   if (!license) throw new Error(`No license found for ${coord}: add it to OVERRIDES after checking its repository.`);
   if (!override && !isApache(license)) throw new Error(`${coord} is licensed "${license}": add its text to OVERRIDES.`);
-  return { coord, license: isApache(license) ? 'Apache-2.0' : license, text: override?.text };
-});
+  libraries.push({ coord, license: isApache(license) ? 'Apache-2.0' : license, text: override?.text });
+}
 
 const capacitorAndroid = JSON.parse(readFileSync(join(root, 'node_modules/@capacitor/android/package.json'), 'utf8'));
 const rule = '\n\n' + '-'.repeat(72) + '\n\n';
