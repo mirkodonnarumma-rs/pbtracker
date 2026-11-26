@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, dayStatus, dayName, weekName } from './exercises';
 import { MAX_XLSX_BYTES, parseProgramXlsx, parseSheetHistory, withoutEmptyWeeks } from './importProgram';
 import { buildUpdatedWorkbook, isoToday } from './exportProgram';
@@ -17,7 +17,7 @@ import TodayScreen from './screens/TodayScreen';
 import ActiveScreen from './screens/ActiveScreen';
 import ProgramScreen from './screens/ProgramScreen';
 import HistoryScreen from './screens/HistoryScreen';
-import { StorageAlert } from './screens/ui';
+import { FileSheet, StorageAlert } from './screens/ui';
 
 const PROGRAM_STORAGE_KEY = 'gymbro.program';
 const LOGS_STORAGE_KEY = 'gymbro.logs';
@@ -49,6 +49,9 @@ function base64ToBytes(b64) {
 
 // Hands the file to the platform: iOS share sheet (xtool shell), Android share sheet (Capacitor),
 // Web Share with files (e.g. iOS Safari PWA), else a plain download.
+// App-local Android plugin (android/.../SaveFilePlugin.java): the system "Save as" screen.
+const SaveFile = registerPlugin('SaveFile');
+
 async function shareFile(bytes, filename, type = XLSX_MIME) {
   const iosShare = window.webkit?.messageHandlers?.gymbroShare;
   if (iosShare) {
@@ -183,6 +186,36 @@ export default function App() {
   // A full backup file read and checked, waiting for the user to confirm the restore.
   const [pendingRestore, setPendingRestore] = useState(null);
   const [fullBackupError, setFullBackupError] = useState(null);
+
+  // Android: an exported file waiting for "save to the phone" or "share" ({ bytes, filename, type, error? }).
+  const [fileOffer, setFileOffer] = useState(null);
+
+  // On Android the user picks between saving and sharing (see FileSheet); elsewhere the share sheet
+  // (iOS has "Save to Files" in it) or a download does both.
+  async function offerFile(bytes, filename, type = XLSX_MIME) {
+    if (Capacitor.getPlatform() === 'android') setFileOffer({ bytes, filename, type });
+    else await shareFile(bytes, filename, type);
+  }
+
+  async function saveOfferedFile() {
+    const offer = fileOffer;
+    try {
+      const { saved } = await SaveFile.save({ name: offer.filename, type: offer.type, data: bytesToBase64(offer.bytes) });
+      if (saved) setFileOffer(null); // Cancelled: the choice stays open, sharing is still possible.
+    } catch {
+      setFileOffer({ ...offer, error: 'Salvataggio non riuscito: prova con Condividi.' });
+    }
+  }
+
+  async function shareOfferedFile() {
+    const offer = fileOffer;
+    try {
+      await shareFile(offer.bytes, offer.filename, offer.type);
+      setFileOffer(null);
+    } catch {
+      setFileOffer({ ...offer, error: 'Condivisione non riuscita.' });
+    }
+  }
 
   // Set when a write fails to reach any persistent storage; the alert stays until dismissed.
   const [storageError, setStorageError] = useState(false);
@@ -559,7 +592,7 @@ export default function App() {
   async function saveFullBackup() {
     try {
       const text = buildBackup(STORAGE_KEYS, getItem, { version: __APP_VERSION__, savedAt: new Date().toISOString() });
-      await shareFile(new TextEncoder().encode(text), 'gymbro-backup-' + isoToday() + '.json', 'application/json');
+      await offerFile(new TextEncoder().encode(text), 'gymbro-backup-' + isoToday() + '.json', 'application/json');
       setFullBackupError(null);
     } catch (err) {
       setFullBackupError(err.message || 'Salvataggio del backup non riuscito.');
@@ -605,7 +638,7 @@ export default function App() {
         return;
       }
       const base = (getItem(SOURCE_NAME_STORAGE_KEY) || 'scheda.xlsx').replace(/\.xlsx$/i, '').replace(/ - aggiornato \d{4}-\d{2}-\d{2}$/, '');
-      await shareFile(bytes, base + ' - aggiornato ' + isoToday() + '.xlsx');
+      await offerFile(bytes, base + ' - aggiornato ' + isoToday() + '.xlsx');
       setExportError(null);
     } catch (err) {
       setExportError(err.message || 'Esportazione fallita.');
@@ -892,6 +925,7 @@ export default function App() {
           )}
         </div>
         {storageError && <StorageAlert onDismiss={() => setStorageError(false)} />}
+        {fileOffer && <FileSheet name={fileOffer.filename} error={fileOffer.error} onSave={saveOfferedFile} onShare={shareOfferedFile} onClose={() => setFileOffer(null)} />}
       </div>
     </div>
   );

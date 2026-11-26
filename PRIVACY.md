@@ -32,7 +32,7 @@ I dati restano finché non li cancelli tu. Lo sviluppatore non applica scadenze,
 
 ## Quando i dati escono dal dispositivo
 
-- **Esportazione e backup.** Con *Esporta xlsx aggiornato* o *Backup → Salva backup* l'app crea un file e apre il menu di condivisione del sistema: il file va dove scegli tu (email, chat, cloud, il tuo personal trainer…). Da lì valgono le regole del servizio che usi. Il file di backup contiene tutti i dati dell'app, note comprese: conservalo in un posto sicuro.
+- **Esportazione e backup.** Con *Esporta xlsx aggiornato* o *Backup → Salva backup* l'app crea un file e apre il menu di condivisione del sistema (su Android puoi anche salvarlo sul telefono, nella cartella che scegli): il file va dove scegli tu (email, chat, cloud, il tuo personal trainer…). Da lì valgono le regole del servizio che usi. Il file di backup contiene tutti i dati dell'app, note comprese: conservalo in un posto sicuro.
 - **Backup Android.** Se il backup di Google è attivo sul telefono, Android include i dati dell'app nel backup del tuo account Google, così puoi ritrovarli cambiando telefono. Lo gestisci da *Impostazioni → Google → Backup* (il percorso varia secondo il produttore). Il backup è trattato da Google secondo la sua informativa.
 - **Backup iOS.** I dati dell'app sono inclusi nel backup iCloud o del computer, se lo hai attivo. Il backup è trattato da Apple secondo la sua informativa.
 - **Versione web.** Per scaricare l'app web il browser si collega a GitLab Pages, che la ospita. Come ogni sito, GitLab riceve indirizzo IP e dati tecnici della richiesta e li tratta secondo la propria informativa. Dopo il primo caricamento l'app funziona anche offline; i dati che inserisci non vengono mai inviati a GitLab.

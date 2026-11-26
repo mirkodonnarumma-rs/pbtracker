@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import pillStyle from './pillStyle';
 
 // Building blocks shared by the screens: presentational only, like the screens themselves.
 
@@ -110,6 +111,31 @@ export function StorageAlert({ onDismiss }) {
         <b style={{ color: 'var(--note)', fontWeight: 600 }}>Salvataggio non riuscito.</b> Questo dispositivo non riesce a salvare i dati (memoria piena?): quello che registri ora potrebbe andare perso. Salva un backup da Scheda → <i>Backup</i>.
       </div>
       <button onClick={onDismiss} style={{ flex: 'none', height: 36, padding: '0 14px', borderRadius: 18, border: '1px solid var(--note)', background: 'transparent', color: 'var(--note)', fontSize: 12, fontWeight: 600 }}>OK</button>
+    </div>
+  );
+}
+
+// Android: what to do with an exported file. The share sheet can't save to the phone when no app on
+// it keeps files, so saving goes through the system "Save as" screen instead.
+export function FileSheet({ name, error, onSave, onShare, onClose }) {
+  const stop = (e) => e.stopPropagation();
+  const btn = { height: 46, borderRadius: 23, fontSize: 13, letterSpacing: '.05em' };
+  return (
+    <div
+      onClick={onClose}
+      onTouchStart={stop}
+      onTouchMove={stop}
+      onTouchEnd={stop}
+      style={{ position: 'fixed', inset: 0, zIndex: 55, background: 'rgba(0,0,0,.7)', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 14 }}
+    >
+      <div onClick={stop} role="dialog" aria-label="Esporta file" style={{ width: '100%', maxWidth: 448, borderRadius: 36, background: 'var(--surf)', boxShadow: '0 20px 50px rgba(0,0,0,.5)', padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ fontSize: 26, fontWeight: 200 }}>Esporta file</div>
+        <div style={{ fontSize: 13, lineHeight: '18px', color: 'var(--mut)', overflowWrap: 'anywhere' }}>{name}</div>
+        <button onClick={onSave} style={{ ...btn, ...pillStyle(true) }}>SALVA SUL TELEFONO</button>
+        <button onClick={onShare} style={{ ...btn, ...pillStyle(false) }}>CONDIVIDI</button>
+        {error && <div style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--note)', padding: '0 6px', textWrap: 'pretty' }}>{error}</div>}
+        <button onClick={onClose} style={{ ...btn, border: 0, background: 'transparent', color: 'var(--mut)' }}>ANNULLA</button>
+      </div>
     </div>
   );
 }
