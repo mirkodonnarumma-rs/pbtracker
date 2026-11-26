@@ -60,7 +60,8 @@ function thirdPartyLicenses() {
       }).sort((a, b) => a.name.localeCompare(b.name))
       const rule = '\n\n' + '-'.repeat(72) + '\n\n'
       const header = `PB Tracker by Mirko ${pkg.version}\n` +
-        `Licenza: ${pkg.license} (testo completo nel file LICENSE del codice sorgente).\n\n` +
+        `Licenza: ${pkg.license} (testo completo nel file LICENSE del codice sorgente).\n` +
+        'Codice sorgente: https://github.com/mirkodonnarumma-rs/pbtracker\n\n' +
         'Componenti di terze parti inclusi in questa build e relative licenze:'
       // The Android app also packs native libraries the bundle can't see (scripts/android-licenses.mjs).
       const native = existsSync('android/native-licenses.txt') ? [readFileSync('android/native-licenses.txt', 'utf8').trim()] : []
