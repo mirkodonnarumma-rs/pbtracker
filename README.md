@@ -2,6 +2,8 @@
 
 React + Vite web app, impacchettata con [Capacitor](https://capacitorjs.com) per Android e con una shell SwiftUI ([xtool](https://github.com/xtool-org/xtool)) per iOS. Nessun backend: i dati restano sul telefono, in `localStorage` e in una copia nello storage nativo (vedi sotto).
 
+Fino alla `1.0.0-rc.3` l'app si chiamava **GymBro** (identificativo `com.gymbro.powerbuilding`); dalla `1.0.0-rc.4` è **PB Tracker by Mirko**, "PB Tracker" sotto l'icona, con identificativo `it.mirkodonnarumma.pbtracker`. Per il telefono è un'app nuova, che si installa accanto alla vecchia: i dati si portano con un backup (passi nel [CHANGELOG](CHANGELOG.md)). Gli identificativi interni mantengono apposta il vecchio nome (chiavi `gymbro.*`, `app: "gymbro"` nei backup, i message handler `gymbroStore` su iOS, il target Swift `GymBro`, le variabili `GYMBRO_KEY*`): rinominarli renderebbe illeggibili i dati e i backup già esistenti.
+
 ## Installazione
 
 L'app non è sugli store: si scarica dalla pagina Releases del progetto. Le guide passo passo, scritte per chi non è tecnico, sono in [docs/installazione](docs/installazione/README.md):
@@ -104,6 +106,7 @@ Prerequisiti: [Android Studio](https://developer.android.com/studio) installato 
    cd android
    ./gradlew assembleRelease   # APK firmato in app/build/outputs/apk/release/
    ```
+   Gradle lo chiama `app-release.apk`: per le Releases rinominalo `PBTracker-<versione>.apk`, il nome usato nelle guide.
    Per il Play Store servirebbe invece un App Bundle (`./gradlew bundleRelease`).
 
 ## Generare il pacchetto iOS
@@ -134,11 +137,12 @@ xtool dev            # compila, firma e installa sull'iPhone
 Per ottenere solo il file `.ipa`, senza iPhone collegato (sempre da `ios/`):
 
 ```bash
-xtool dev build --sign --ipa   # scrive xtool/GymBro.ipa
-xtool install xtool/GymBro.ipa # per installarlo quando colleghi l'iPhone
+xtool dev build --sign --ipa   # scrive xtool/GymBro.ipa (dal nome del target Swift)
+mv xtool/GymBro.ipa xtool/PBTracker-<versione>.ipa   # il nome usato nelle Releases e nelle guide
+xtool install xtool/PBTracker-<versione>.ipa         # per installarlo quando colleghi l'iPhone
 ```
 
-Il percorso di `xtool install` è relativo alla cartella da cui lo lanci: da `ios/` è `xtool/GymBro.ipa`, dalla radice del progetto `ios/xtool/GymBro.ipa`. Se il file non c'è, xtool si ferma con un poco chiaro `Error: exited(9)`. Senza `--sign` l'`.ipa` non è firmato (va bene per Sideloadly o AltStore, che lo firmano loro).
+Il percorso di `xtool install` è relativo alla cartella da cui lo lanci: da `ios/` è `xtool/PBTracker-<versione>.ipa`, dalla radice del progetto `ios/xtool/PBTracker-<versione>.ipa`. Se il file non c'è, xtool si ferma con un poco chiaro `Error: exited(9)`. Senza `--sign` l'`.ipa` non è firmato (va bene per Sideloadly o AltStore, che lo firmano loro).
 
 ### Limiti
 
