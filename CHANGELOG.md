@@ -4,7 +4,15 @@ Tutte le modifiche rilevanti di questo progetto sono annotate in questo file.
 
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e il progetto adotta il [Semantic Versioning](https://semver.org/lang/it/). La versione è definita in `package.json` ed è ripresa dalla build Android; `ios/Info.plist` riporta la stessa versione senza il suffisso `-rc` (controllato da `test/version.test.js`).
 
-## [1.0.0-rc.2] - non rilasciata
+## [1.0.0-rc.3] - non rilasciata
+
+Stesse funzioni della rc.2, per provare su iPhone le modifiche e le correzioni fatte per Android.
+
+### Modificato
+
+- La build web di una release candidate si può scaricare dalla pipeline (job `rc-build`), senza sostituire il sito pubblicato.
+
+## [1.0.0-rc.2] - 2026-11-26
 
 Correzioni emerse dalla prova su un telefono Android reale.
 
