@@ -4,7 +4,22 @@ Tutte le modifiche rilevanti di questo progetto sono annotate in questo file.
 
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e il progetto adotta il [Semantic Versioning](https://semver.org/lang/it/). La versione è definita in `package.json` ed è ripresa dalla build Android; `ios/Info.plist` riporta la stessa versione senza il suffisso `-rc` (controllato da `test/version.test.js`).
 
-## [1.0.0-rc.1] - non rilasciata
+## [1.0.0-rc.2] - non rilasciata
+
+Correzioni emerse dalla prova su un telefono Android reale.
+
+### Aggiunto
+
+- Su Android, esportazione e backup si possono salvare direttamente sul telefono, nella cartella che scegli (*Salva sul telefono*), oltre che condividere.
+- Su Android il tasto "indietro" chiude la finestra aperta, da un esercizio o da Scheda/Storico torna a Oggi e da Oggi manda l'app in background, invece di chiuderla sempre.
+
+### Corretto
+
+- Su Android l'app seguiva la dimensione del testo di sistema: con il testo grande titoli e pulsanti venivano tagliati. Ora il testo resta come progettato, come già su iPhone.
+- Su Android la barra di stato e quella di navigazione erano bianche: ora sono scure come l'app.
+- Su schermi stretti il testo della barra "Avvia recupero" usciva dal pulsante.
+
+## [1.0.0-rc.1] - 2026-11-19
 
 Prima release candidate. Raccoglie tutto lo sviluppo fatto finora.
 
