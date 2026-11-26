@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronRightIcon } from '../icons';
 import ProgressView from './ProgressView';
+import { useBackClose } from '../backButton';
 import TabBar from './TabBar';
 import pillStyle from './pillStyle';
 import { Ring } from './ui';
@@ -119,6 +120,7 @@ export default function HistoryScreen({ historyGroups, progress, progressGroups,
   const [view, setView] = useState('sessions');
   const [page, setPage] = useState(0); // Groups are newest first.
   const [openKey, setOpenKey] = useState(null);
+  useBackClose(openKey != null, () => setOpenKey(null));
   const pageIdx = Math.min(page, Math.max(0, historyGroups.length - 1));
   const group = historyGroups[pageIdx];
   const open = group && group.entries.find((h) => h.key === openKey);

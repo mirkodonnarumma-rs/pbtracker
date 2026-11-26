@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BackIcon, NoteIcon, ResetIcon } from '../icons';
 import pillStyle from './pillStyle';
 import { Ring, StepButton } from './ui';
+import { useBackClose } from '../backButton';
 
 const RIRS = [0, 1, 2, 3, 4, 5, 6];
 const statLabel = { fontSize: 10, color: 'var(--mut)' };
@@ -337,6 +338,7 @@ export default function ActiveScreen({
   toggleSkip, defaultNoteSetNo, saveNotes, warmups, addWarmup, updateWarmup, removeWarmup,
 }) {
   const [notesOpen, setNotesOpen] = useState(false);
+  useBackClose(notesOpen, () => setNotesOpen(false));
   // What the panel shows: { warm: k } or { no: setNumber }; null follows the set to do next.
   const [pick, setPick] = useState(null);
   const hasNotes = setRows.some((r) => r.note);

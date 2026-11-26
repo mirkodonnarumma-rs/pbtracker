@@ -22,6 +22,8 @@ No TypeScript (JS + JSX only, despite `@types/react` devDeps present).
 
 `dist/` is the Capacitor `webDir`. After a web build, sync into the native project with `npx cap sync android`, then build/run from `android/` via `./gradlew` or Android Studio.
 
+`MainActivity.java` keeps the WebView text at 100% whatever Android's font size (`setTextZoom(100)`, as WKWebView does on iOS, since every screen is laid out to fit) and registers the app-local `SaveFilePlugin` (the system "Save as" screen: on Android, `offerFile` in `App.jsx` shows `FileSheet` to save an export or backup to the phone or share it, because the share sheet alone may have nowhere to save). `capacitor.config.json` sets `SystemBars` to light icons, and `styles.xml` paints the bars and window with `@color/app_background`. The hardware back button (`@capacitor/app`) closes the most recent sheet registered with `useBackClose` (`src/backButton.js`), else goes back to Today, else puts the app in the background.
+
 ## Architecture
 
 - **`src/exercises.js`** is the single source of truth for exercise-level data shapes and formatting helpers:
@@ -54,7 +56,7 @@ No TypeScript (JS + JSX only, despite `@types/react` devDeps present).
 
 - **`src/screens/*.jsx`** — one component per screen (`TodayScreen`, `ActiveScreen`, `ProgramScreen`, `HistoryScreen`), plus `TabBar` and the shared pieces in `ui.jsx` (`Ring`, `WeekStrip`, `DayStrip`, `StepButton`). They receive pre-formatted props from `App.jsx` and contain no business logic — when changing behavior (not just layout), the change belongs in `App.jsx`. Only view state lives in them (e.g. which set `ActiveScreen`'s panel shows).
 
-- **Layout goal ("Orbita" design)** — every screen fits without vertical scrolling on an iPhone 14 Pro (393×759 pt inside the safe area) with the real PT sheet (up to 9 exercises a day). `ActiveScreen` therefore shows one set or warm-up at a time, picked from a row of chips, and `ProgramScreen` one day at a time. Colors are CSS variables in `src/index.css`; `--bg` is repeated in `index.html`, `public/manifest.webmanifest` and `ios/Sources/GymBro/GymBroApp.swift`. Styling is inline `style` props.
+- **Layout goal ("Orbita" design)** — every screen fits without vertical scrolling on an iPhone 14 Pro (393×759 pt inside the safe area) with the real PT sheet (up to 9 exercises a day). `ActiveScreen` therefore shows one set or warm-up at a time, picked from a row of chips, and `ProgramScreen` one day at a time. Colors are CSS variables in `src/index.css`; `--bg` is repeated in `index.html`, `public/manifest.webmanifest`, `ios/Sources/GymBro/GymBroApp.swift` and `android/app/src/main/res/values/colors.xml`. Styling is inline `style` props.
 
 - **`src/icons.jsx`** — inline SVG icon components used across screens.
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import TabBar from './TabBar';
 import pillStyle from './pillStyle';
 import { DayStrip, WeekStrip } from './ui';
+import { useBackClose } from '../backButton';
 
 // codeCell — dormant with the PROGRAM CODE section below (see body).
 // const codeCell = { flex: 1, height: 52, border: '2px solid var(--ruleS)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 24 };
@@ -152,6 +153,9 @@ export default function ProgramScreen({
   // The open document sheet: null when closed, else { name, text } once loaded or { name, error }.
   const [doc, setDoc] = useState(null);
   const [backupOpen, setBackupOpen] = useState(false);
+  const closeBackup = () => { fullBackup.cancel(); setBackupOpen(false); };
+  useBackClose(!!doc, () => setDoc(null));
+  useBackClose(backupOpen, closeBackup);
   const openDoc = (name) => {
     setDoc({ name });
     loadDoc(name).then((text) => setDoc({ name, text }), (err) => setDoc({ name, error: err.message }));
@@ -228,7 +232,7 @@ export default function ProgramScreen({
 
       <TabBar screen="program" goToday={goToday} goProgram={() => {}} goHistory={goHistory} />
       {pendingImport && <ConfirmImport pending={pendingImport} onConfirm={confirmImport} onCancel={cancelImport} />}
-      {backupOpen && <BackupSheet tools={fullBackup} onClose={() => { fullBackup.cancel(); setBackupOpen(false); }} />}
+      {backupOpen && <BackupSheet tools={fullBackup} onClose={closeBackup} />}
       {doc && <DocSheet name={doc.name} text={doc.text} error={doc.error} onClose={() => setDoc(null)} />}
     </div>
   );

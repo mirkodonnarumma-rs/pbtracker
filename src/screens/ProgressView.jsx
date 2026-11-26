@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { metTarget, num, setsSummary } from '../exercises';
 import { ChevronRightIcon } from '../icons';
+import { useBackClose } from '../backButton';
 
 const MAX_POINTS = 16;
 
@@ -330,6 +331,7 @@ export default function ProgressView({ exercises, groups }) {
   }, null);
   const [name, setName] = useState(latest && latest.name);
   const [picking, setPicking] = useState(false);
+  useBackClose(picking, () => setPicking(false));
   const exercise = byName.get(name) || withData[0];
 
   if (!exercise) {

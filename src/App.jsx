@@ -4,6 +4,7 @@ import { DEFAULT_PROGRAM, DEFAULT_LOGS, loadTxt, mmss, range, targetSummary, day
 import { MAX_XLSX_BYTES, parseProgramXlsx, parseSheetHistory, withoutEmptyWeeks } from './importProgram';
 import { buildUpdatedWorkbook, isoToday } from './exportProgram';
 import { STORAGE_KEYS, flushWrites, getItem, onWriteError, setItem } from './storage';
+import { closeTopSheet, useBackClose } from './backButton';
 import { MAX_BACKUP_BYTES, backupKeys, buildBackup, countLoggedSets, parseBackup } from './backup';
 import { primeRestSound } from './restSound';
 import buildHistoryGroups from './history';
@@ -804,6 +805,29 @@ export default function App() {
   const historyGroups = buildHistoryGroups(program, logs, skips, exSkips, sheetHistory);
 
   const goToday = () => setScreen('today');
+
+  // Android back button: close the top sheet, else go back to Today, else put the app in the background.
+  useBackClose(!!fileOffer, () => setFileOffer(null));
+  useBackClose(!!pendingImport, () => setPendingImport(null));
+  const onBack = useRef(null);
+  useEffect(() => {
+    onBack.current = (minimize) => {
+      if (closeTopSheet()) return;
+      if (screen !== 'today') goToday();
+      else minimize();
+    };
+  });
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== 'android') return undefined;
+    let removed = false;
+    let handle = null;
+    import('@capacitor/app').then(({ App: NativeApp }) => NativeApp.addListener('backButton', () => onBack.current(() => NativeApp.minimizeApp())))
+      .then((h) => { if (removed) h.remove(); else handle = h; });
+    return () => {
+      removed = true;
+      handle?.remove();
+    };
+  }, []);
   const goProgram = () => setScreen('program');
   const goHistory = () => setScreen('history');
 
