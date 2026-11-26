@@ -283,14 +283,16 @@ function ExerciseActions({ hasLoggedSets, undoLastSet, resetExercise, showSkip, 
 function RestBar({ timer, nextSetNo, startRest, toggleRest, resetRest }) {
   const box = { flex: 1, minWidth: 0, height: 72, borderRadius: 36, display: 'flex', alignItems: 'center' };
   const time = { fontVariantNumeric: 'tabular-nums', fontWeight: 200 };
+  // One line each, never wrapping out of the bar on narrow phones (about 320 pt wide).
+  const oneLine = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   if (timer.isSuggest) {
     return (
       <button onClick={startRest} style={{ ...box, padding: '0 7px 0 18px', border: 0, background: 'var(--hot)', color: 'var(--onHot)', justifyContent: 'space-between', gap: 6, textAlign: 'left', animation: 'restPulse 1.6s ease-in-out infinite' }}>
         <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 9.5, fontWeight: 500, lineHeight: '12px' }}>SERIE REGISTRATA — TOCCA PER IL RECUPERO</span>
-          <span style={{ fontSize: 18, fontWeight: 500 }}>Avvia recupero</span>
+          <span style={{ ...oneLine, fontSize: 9.5, fontWeight: 500, lineHeight: '12px' }}>SERIE REGISTRATA</span>
+          <span style={{ ...oneLine, fontSize: 'clamp(15px, 4.6vw, 18px)', fontWeight: 500 }}>Avvia recupero</span>
         </span>
-        <span style={{ ...time, height: 58, flex: 'none', padding: '0 14px', borderRadius: 29, background: 'rgba(0,0,0,.25)', color: '#fff', display: 'flex', alignItems: 'center', fontSize: 26 }}>{timer.label}</span>
+        <span style={{ ...time, height: 58, flex: 'none', padding: '0 clamp(9px, 3.5vw, 14px)', borderRadius: 29, background: 'rgba(0,0,0,.25)', color: '#fff', display: 'flex', alignItems: 'center', fontSize: 'clamp(22px, 6.6vw, 26px)' }}>{timer.label}</span>
       </button>
     );
   }
@@ -301,7 +303,7 @@ function RestBar({ timer, nextSetNo, startRest, toggleRest, resetRest }) {
           <Ring size={50} stroke={9} pct={timer.pct} hot={!timer.isPaused} color="var(--mut)" />
           <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
             <span style={{ ...time, fontSize: 30, lineHeight: 1 }}>{timer.label}</span>
-            <span style={{ fontSize: 10, fontWeight: 500, color: 'var(--acL)', marginTop: 2, whiteSpace: 'nowrap' }}>{timer.hint}</span>
+            <span style={{ ...oneLine, fontSize: 10, fontWeight: 500, color: 'var(--acL)', marginTop: 2 }}>{timer.hint}</span>
           </span>
         </button>
         <button onClick={resetRest} aria-label="Azzera timer" style={{ width: 50, height: 50, flex: 'none', borderRadius: '50%', border: 0, background: 'var(--surf2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
