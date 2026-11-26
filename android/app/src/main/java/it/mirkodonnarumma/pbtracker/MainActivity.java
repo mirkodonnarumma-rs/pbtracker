@@ -1,4 +1,4 @@
-package com.gymbro.powerbuilding;
+package it.mirkodonnarumma.pbtracker;
 
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;

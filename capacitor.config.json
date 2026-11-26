@@ -1,6 +1,6 @@
 {
-  "appId": "com.gymbro.powerbuilding",
-  "appName": "Powerbuilding Tracker",
+  "appId": "it.mirkodonnarumma.pbtracker",
+  "appName": "PB Tracker",
   "webDir": "dist",
   "plugins": {
     "SystemBars": {

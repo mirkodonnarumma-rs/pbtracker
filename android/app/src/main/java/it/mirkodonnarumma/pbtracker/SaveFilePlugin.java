@@ -1,4 +1,4 @@
-package com.gymbro.powerbuilding;
+package it.mirkodonnarumma.pbtracker;
 
 import android.app.Activity;
 import android.content.Intent;

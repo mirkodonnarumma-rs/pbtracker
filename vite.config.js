@@ -59,7 +59,7 @@ function thirdPartyLicenses() {
         return { name: meta.name, body: `${meta.name} ${meta.version} — ${meta.license || 'licenza non dichiarata'}\n\n${text}` }
       }).sort((a, b) => a.name.localeCompare(b.name))
       const rule = '\n\n' + '-'.repeat(72) + '\n\n'
-      const header = `Powerbuilding Tracker (GymBro) ${pkg.version}\n` +
+      const header = `PB Tracker by Mirko ${pkg.version}\n` +
         `Licenza: ${pkg.license} (testo completo nel file LICENSE del codice sorgente).\n\n` +
         'Componenti di terze parti inclusi in questa build e relative licenze:'
       // The Android app also packs native libraries the bundle can't see (scripts/android-licenses.mjs).

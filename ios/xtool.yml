@@ -1,4 +1,4 @@
 version: 1
-bundleID: com.gymbro.powerbuilding
+bundleID: it.mirkodonnarumma.pbtracker
 iconPath: AppIcon.png
 infoPath: Info.plist

@@ -22,10 +22,10 @@ def signingValue = { key, env -> signing.getProperty(key) ?: System.getenv(env) 
 def releaseStoreFile = signingValue('storeFile', 'GYMBRO_KEYSTORE_FILE')
 
 android {
-    namespace = "com.gymbro.powerbuilding"
+    namespace = "it.mirkodonnarumma.pbtracker"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.gymbro.powerbuilding"
+        applicationId "it.mirkodonnarumma.pbtracker"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode

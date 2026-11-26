@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-GymBro (Powerbuilding Tracker) — React + Vite web app wrapped in Capacitor for Android (`android/` dir, appId `com.gymbro.powerbuilding`). No backend, no router, no state management library — a single `App.jsx` holds all state in `useState` and switches between four screens via a `screen` string.
+PB Tracker by Mirko (formerly GymBro; "PB Tracker" under the icon) — React + Vite web app wrapped in Capacitor for Android (`android/` dir, appId `it.mirkodonnarumma.pbtracker`). Internal identifiers keep the old name on purpose (`gymbro.*` storage keys, `app: "gymbro"` in backups, the `gymbroStore`… iOS message handlers, the `GymBro` Swift target): renaming them would orphan existing data and backups. No backend, no router, no state management library — a single `App.jsx` holds all state in `useState` and switches between four screens via a `screen` string.
 
 ## Commands
 
