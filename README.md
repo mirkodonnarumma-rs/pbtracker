@@ -8,7 +8,7 @@ L'app non è sugli store: si scarica dalla pagina Releases del progetto. Le guid
 
 - **Android:** APK firmato, da installare direttamente sul telefono.
 - **iPhone con computer:** file `.ipa` da installare con Sideloadly o AltStore e da rinnovare ogni 7 giorni (Apple ID gratuito).
-- **iPhone dal browser:** web app da aggiungere alla schermata Home, pubblicata su GitLab Pages solo quando esce una versione (tag `vX.Y.Z`).
+- **iPhone dal browser:** web app da aggiungere alla schermata Home, pubblicata su GitLab Pages solo quando esce una versione (tag `vX.Y.Z`). Per una release candidate (tag `vX.Y.Z-rc.N`) la build web non viene pubblicata: si scarica dalla pipeline del tag (job `rc-build`, voce *Download artifacts*), resta disponibile 90 giorni.
 
 ## Sviluppo
 
@@ -134,20 +134,21 @@ xtool dev            # compila, firma e installa sull'iPhone
 Per ottenere solo il file `.ipa`, senza iPhone collegato (sempre da `ios/`):
 
 ```bash
-xtool dev build --sign --ipa   # il percorso del file viene stampato alla fine
-xtool install <percorso>.ipa   # per installarlo quando colleghi l'iPhone
+xtool dev build --sign --ipa   # scrive xtool/GymBro.ipa
+xtool install xtool/GymBro.ipa # per installarlo quando colleghi l'iPhone
 ```
 
-Senza `--sign` l'`.ipa` non è firmato.
+Il percorso di `xtool install` è relativo alla cartella da cui lo lanci: da `ios/` è `xtool/GymBro.ipa`, dalla radice del progetto `ios/xtool/GymBro.ipa`. Se il file non c'è, xtool si ferma con un poco chiaro `Error: exited(9)`. Senza `--sign` l'`.ipa` non è firmato (va bene per Sideloadly o AltStore, che lo firmano loro).
 
 ### Limiti
 
 - Con un Apple ID gratuito il certificato dura 7 giorni: poi va rifirmato e reinstallato con `xtool dev`.
+- Con un Apple ID gratuito sull'iPhone possono stare al massimo 3 app firmate da te. Se sono già 3, l'installazione fallisce con `ApplicationVerificationFailed` ("maximum number of installed apps using a free developer profile"), a volte anche quando aggiorni un'app già presente: disinstalla una delle **altre** app e riprova. Non disinstallare GymBro per aggiornarla: cancellarla cancella anche i dati (prima fai *Scheda → Backup*).
 - La fine del recupero arriva anche a telefono bloccato con una notifica locale (`RestNotifier` in `WebView.swift`): iOS chiede il permesso la prima volta che parte un recupero. Se lo neghi, il suono c'è solo con l'app aperta.
 
 ## Versione e changelog
 
-La versione è definita una sola volta in `package.json` (oggi `1.0.0-rc.1`): la build web la mostra nella schermata Scheda insieme al commit, la build Android la usa per `versionName` e ne ricava `versionCode` (`1.0.0-rc.1` → 1000001, `1.0.0` → 1000099). `ios/Info.plist` va aggiornato a mano con la stessa versione senza `-rc` (`npm test` lo verifica). Le modifiche di ogni versione sono in [CHANGELOG.md](CHANGELOG.md).
+La versione è definita una sola volta in `package.json`: la build web la mostra nella schermata Scheda insieme al commit, la build Android la usa per `versionName` e ne ricava `versionCode` (`1.0.0-rc.1` → 1000001, `1.0.0` → 1000099). `ios/Info.plist` va aggiornato a mano: `CFBundleShortVersionString` con la stessa versione senza `-rc` (`npm test` lo verifica) e `CFBundleVersion`, il numero di build, aumentato di uno a ogni release candidate. Le modifiche di ogni versione sono in [CHANGELOG.md](CHANGELOG.md).
 
 ## Privacy, sicurezza e supporto
 
